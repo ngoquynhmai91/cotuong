@@ -1,8 +1,8 @@
 // Service worker: lưu ứng dụng để chơi khi không có mạng, và thêm header
 // COOP/COEP để máy cờ (WebAssembly nhiều luồng) chạy được trên GitHub Pages.
-const CACHE = 'cotuong-v7';
+const CACHE = 'cotuong-v9';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'stockfish.js', 'stockfish.wasm', 'stockfish.worker.js',
-  'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+  'ai-worker.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

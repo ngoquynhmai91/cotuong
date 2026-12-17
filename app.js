@@ -114,6 +114,34 @@ function search(moves, opt = {}) {
   });
 }
 function stopEngine() { for (const o of E.q) o.res(null); E.q = []; if (E.job) send('stop'); }
+// Máy dự phòng (ai-worker.js) khi không chạy được Fairy-Stockfish
+const J = { w: null, id: 0, cur: null };
+function jsCancel() { if (J.cur) { const c = J.cur; J.cur = null; if (J.w) J.w.terminate(); J.w = null; c.res(c.last || null); } }
+function jsRun(b, side, ms, skill, onInfo, hist) {
+  return new Promise(res => {
+    jsCancel();
+    if (!J.w) {
+      try { J.w = new Worker('ai-worker.js?v=8'); } catch (e) { return res(null); }
+      J.w.onmessage = ev => {
+        const d = ev.data, c = J.cur;
+        if (!c || d.id !== c.id) return;
+        if (d.info) { c.last = d.info; if (c.onInfo) c.onInfo(d.info); }
+        if ('done' in d) { J.cur = null; c.res(d.done || c.last || null); }
+      };
+      J.w.onerror = () => { const c = J.cur; J.cur = null; J.w = null; if (c) c.res(c.last || null); };
+    }
+    const id = ++J.id;
+    J.cur = { id, res, onInfo, last: null };
+    J.w.postMessage({ id, board: b, side, ms, skill, hist });
+  });
+}
+const histOf = uci => { let b = X.parse(X.START), s = 'r'; const h = []; for (const u of uci) { h.push([X.enc(b), s]); b = X.make(b, fromU(u)); s = X.opp(s); } return h; };
+// Hỏi máy (mạnh nếu có, không thì dự phòng). pos: {b, side, uci}. Kết quả: {best, cp, mate, pv, depth}
+function think(pos, o = {}) {
+  if (E.on) return search(pos.uci, { ms: o.ms, skill: o.skill, onInfo: o.onInfo });
+  return jsRun(pos.b, pos.side, o.ms || 20000, o.skill ?? 20, o.onInfo, histOf(pos.uci));
+}
+function stopAll() { if (E.on) stopEngine(); jsCancel(); }
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 async function initEngine() {
   if (!self.crossOriginIsolated || typeof WebAssembly !== 'object') { E.state = 'off'; return false; }
@@ -282,7 +310,7 @@ function selInfo(b) {
 const moveList = mv => { let s = ''; for (let i = 0; i < mv.length; i += 2) s += `<span>${i / 2 + 1}. <b>${mv[i]}</b> ${mv[i + 1] || ''}</span>`; return s; };
 const engineNote = () => E.state === 'on' ? '<p class="small">Máy cờ: Fairy-Stockfish.</p>'
   : E.state === 'loading' ? '<p class="small">Đang nạp máy cờ mạnh…</p>'
-  : '<p class="small">Trình duyệt này chưa chạy được máy cờ mạnh, đang dùng máy dự phòng (yếu hơn). Hãy cập nhật trình duyệt hoặc mở bằng Chrome hay Safari mới.</p>';
+  : '<p class="small">Máy cờ: máy dự phòng chạy ngay trên thiết bị (nghĩ sâu khoảng 8 đến 11 nước). Bản cài từ Netlify dùng Fairy-Stockfish còn mạnh hơn nhiều.</p>';
 function anaHTML() {
   const a = S.ana, i = RT.ana;
   if (!X.legal(a.b, a.turn).length) return `<p><b>${a.turn === 'r' ? 'Đỏ' : 'Đen'} đã bị chiếu hết.</b></p>`;
@@ -376,25 +404,26 @@ async function getPre(b, uci) {
     const m = r && fromU(r.best);
     if (m && isLegal(b, 'r', m)) return { cp: r.cp ?? 0, m, mate: r.mate };
   }
+  const j = await think({ b, side: 'r', uci }, { ms: 800 });
+  const jm = j && fromU(j.best);
+  if (jm && isLegal(b, 'r', jm)) return { cp: j.cp, m: jm, mate: j.mate };
   const r = X.best(b, 'r', 2);
   return { cp: r.v, m: r.m, mate: r.v > 50000 ? 1 : null };
 }
 async function playMove(f, t) {
   const g = S.play, b = g.b;
   busy = true; sel = null; hint = null;
-  const pre = await getPre(b, g.uci);
-  const n = NM(b, f, t);
+  const oldUci = g.uci.slice(), n = NM(b, f, t);
   g.stack.push(X.enc(b)); g.moves.push(n); g.uci.push(toU([f, t]));
   g.b = X.make(b, [f, t]); g.last = [f, t];
-  if (!X.legal(g.b, 'b').length) { g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
+  if (!X.legal(g.b, 'b').length) { stopAll(); g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
   g.turn = 'b'; g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
+  const pre = await getPre(b, oldUci);
   // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
   const L = lvl();
   let post = null, redAfter;
-  if (E.on) {
-    post = await search(g.uci, { ms: L.skill === 20 ? L.ms : 700 });
-    redAfter = post && post.cp != null ? -post.cp : null;
-  }
+  post = await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.skill === 20 ? L.ms : 700 });
+  redAfter = post && post.cp != null ? -post.cp : null;
   if (redAfter == null) { const r = X.best(g.b, 'b', 1); redAfter = -r.v; }
   const loss = clampV(pre.cp) - clampV(redAfter);
   const better = pre.m && (pre.m[0] !== f || pre.m[1] !== t);
@@ -411,17 +440,15 @@ async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  if (E.on) {
-    const r = ready && ready.best ? ready : await search(g.uci, { ms: L.ms, skill: L.skill });
-    m = r && fromU(r.best);
-    if (!isLegal(g.b, 'b', m)) m = null;
-  }
+  const r = ready && ready.best ? ready : await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.ms, skill: L.skill });
+  m = r && fromU(r.best);
+  if (!isLegal(g.b, 'b', m)) m = null;
   if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, 'b', 1, 120) : X.best(g.b, 'b', Math.min(3, n))).m; }
   const nl = NML(g.b, ...m), n = NM(g.b, ...m), cap = g.b[m[1]];
   g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = 'r'; busy = false;
   let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.</p>`;
   let cls = coach ? coach[0] : '';
-  if (coach && coach[2] != null && E.on) txt += `<p class="small">Đánh giá: ${evalTxt(coach[2], coach[2] > 15000 ? 20000 - coach[2] : coach[2] < -15000 ? -(20000 + coach[2]) : null)}</p>`;
+  if (coach && coach[2] != null) txt += `<p class="small">Đánh giá: ${evalTxt(coach[2], coach[2] > 15000 ? 20000 - coach[2] : coach[2] < -15000 ? -(20000 + coach[2]) : null)}</p>`;
   if (!X.legal(g.b, 'r').length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
   else if (X.inCheck(g.b, 'r')) { txt += '<p><b>Bạn đang bị chiếu!</b></p>'; cls = 'bad'; }
   g.msg = [cls, txt];
@@ -432,13 +459,12 @@ async function showHint() {
   const g = S.play, b = g.b;
   busy = true; g.msg = ['hint', '<p>Máy đang phân tích…</p>']; render();
   let m = null, info = null;
-  if (E.on) {
-    RT.preP = search(g.uci, { ms: 2000 });
-    info = await RT.preP;
-    m = info && fromU(info.best);
-    if (!isLegal(b, 'r', m)) m = null;
-    if (m) RT.preP = Promise.resolve(info);
-  }
+  const p = think({ b, side: 'r', uci: g.uci }, { ms: 2000 });
+  if (E.on) RT.preP = p;
+  info = await p;
+  m = info && fromU(info.best);
+  if (!isLegal(b, 'r', m)) m = null;
+  if (m && E.on) RT.preP = Promise.resolve(info);
   if (!m) m = X.best(b, 'r', 3).m;
   busy = false; hint = m; sel = null;
   let txt = `<p>Gợi ý: ${NML(b, ...m)}.</p><p>${X.reason(b, m, 'r')}</p>`;
@@ -451,19 +477,14 @@ async function showHint() {
 function anaGo() {
   const a = S.ana;
   RT.ana = null; hint = null;
-  if (!X.legal(a.b, a.turn).length) { stopEngine(); return; }
-  if (!E.on) {
-    const r = X.best(a.b, a.turn, 3);
-    RT.ana = { depth: 3, cp: r.v, mate: null, pv: [toU(r.m)] }; hint = r.m;
-    return;
-  }
-  search(a.uci, { onInfo: i => {
+  if (!X.legal(a.b, a.turn).length) { stopAll(); return; }
+  think({ b: a.b, side: a.turn, uci: a.uci }, { ms: E.on ? 0 : 20000, onInfo: i => {
     RT.ana = i;
     const now = Date.now();
     if (now - RT.anaT < 300) return;
     RT.anaT = now;
     anaPaint();
-  } }).then(() => { if (S.mode === 'ana') anaPaint(); });
+  } }).then(r => { if (r && S.mode === 'ana' && !E.on && S.ana.uci.join() === a.uci.join()) RT.ana = r; if (S.mode === 'ana') anaPaint(); });
 }
 function anaPaint() {
   if (S.mode !== 'ana') return;
@@ -515,7 +536,7 @@ function tap(i) {
 }
 function setMode(m) {
   if (S.mode === m) return;
-  if (S.mode === 'ana' || S.mode === 'play') stopEngine();
+  if (S.mode === 'ana' || S.mode === 'play') stopAll();
   RT.preP = null;
   S.mode = m; sel = null; hint = null;
   if (m === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
@@ -539,10 +560,10 @@ $('pane').addEventListener('change', e => {
 $('pane').addEventListener('click', e => {
   const el = e.target.closest('button'); if (!el || el.disabled) return;
   const d = el.dataset, g = S.play, a = S.ana;
-  if (d.a === 'new') { stopEngine(); S.play = newPlay(); sel = null; hint = null; redTurnStart(); }
+  if (d.a === 'new') { stopAll(); S.play = newPlay(); sel = null; hint = null; redTurnStart(); }
   else if (d.a === 'undo') {
     if (!g.stack.length) return;
-    stopEngine();
+    stopAll();
     const back = g.moves.length % 2 === 0 ? 2 : 1;
     g.b = X.dec(g.stack.pop()); g.moves.splice(-back); g.uci.splice(-back); g.turn = 'r'; g.last = null; sel = null; hint = null;
     g.msg = ['', '<p>Đã đi lại. Hãy thử một nước khác.</p>'];
