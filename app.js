@@ -1,0 +1,608 @@
+{
+const X = window.XQ;
+const $ = id => document.getElementById(id);
+const sq = (r, c) => r * 9 + c;
+const HAN = { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵', k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' };
+const RULE = {
+  K: 'Đi 1 ô ngang hoặc dọc, chỉ ở trong cung (ô vuông có đường chéo). Hai Tướng không được đứng đối mặt trên cùng một cột mà không có quân nào chắn giữa.',
+  A: 'Đi chéo 1 ô và chỉ ở trong cung. Nhiệm vụ chính là che chắn cho Tướng.',
+  B: 'Đi chéo đúng 2 ô (như đường chéo hình chữ "điền"). Không được qua sông. Nếu ô ở giữa có quân thì bị chặn, gọi là "cản mắt Tượng".',
+  R: 'Đi ngang hoặc dọc bao nhiêu ô cũng được, miễn không có quân cản. Là quân mạnh nhất bàn cờ.',
+  C: 'Khi không ăn quân thì đi giống Xe. Khi ăn, Pháo phải nhảy qua đúng 1 quân ở giữa (gọi là "ngòi").',
+  N: 'Đi hình chữ L: 1 ô thẳng rồi 1 ô chéo. Nếu ô sát bên theo hướng đi thẳng có quân thì bị chặn, gọi là "cản chân Mã".',
+  P: 'Đi thẳng 1 ô về phía trước. Sau khi qua sông được đi thêm sang ngang. Tốt không bao giờ đi lùi.'
+};
+const LESSON = {
+  K: { sel: [8, 4], pos: [['K', 8, 4], ['k', 0, 3], ['A', 9, 3]], note: 'Tướng chỉ đi trong 9 điểm của cung. Ô có Sĩ của mình thì không đi vào được.' },
+  A: { sel: [8, 4], pos: [['A', 8, 4], ['K', 9, 3], ['k', 0, 5]], note: 'Sĩ đứng giữa cung đi được 4 góc. Đứng ở góc thì chỉ về được giữa cung.' },
+  B: { sel: [7, 4], pos: [['B', 7, 4], ['P', 6, 5], ['K', 9, 3], ['k', 0, 5]], note: 'Tốt đỏ đứng ở ô giữa phía trên bên phải nên Tượng không đi được hướng đó: cản mắt Tượng.' },
+  R: { sel: [5, 4], pos: [['R', 5, 4], ['n', 5, 7], ['P', 2, 4], ['K', 9, 3], ['k', 0, 5]], note: 'Xe ăn được Mã đen nhưng không đi xuyên qua Tốt của mình.' },
+  C: { sel: [7, 4], pos: [['C', 7, 4], ['P', 5, 4], ['n', 2, 4], ['p', 7, 7], ['K', 9, 3], ['k', 0, 5]], note: 'Pháo nhảy qua Tốt đỏ (ngòi) để ăn Mã đen. Tốt đen ở cùng hàng không có ngòi nên Pháo không ăn được.' },
+  N: { sel: [5, 4], pos: [['N', 5, 4], ['P', 4, 4], ['K', 9, 3], ['k', 0, 5]], note: 'Tốt đỏ đứng sát phía trên nên Mã bị cản chân, không nhảy lên được 2 ô phía trên.' },
+  P: { sel: [3, 6], pos: [['P', 6, 2], ['P', 3, 6], ['K', 9, 3], ['k', 0, 5]], note: 'Tốt bên trái chưa qua sông, chỉ đi thẳng. Tốt bên phải đã qua sông, đi được cả sang ngang. Bấm thử cả hai.' }
+};
+const OPEN = [
+  { n: 'Pháo đầu đối Bình phong mã', d: 'Khai cuộc phổ biến nhất. Đỏ tấn công vào giữa, Đen dùng hai Mã che chắn.',
+    m: [[[7, 7], [7, 4], 'Đỏ đưa Pháo vào cột giữa, nhắm thẳng vào Tốt giữa và Tướng của Đen.'],
+        [[0, 7], [2, 6], 'Đen nhảy Mã lên để bảo vệ Tốt giữa.'],
+        [[9, 7], [7, 6], 'Đỏ ra Mã, vừa giữ Tốt vừa mở đường cho Xe.'],
+        [[0, 1], [2, 2], 'Đen ra Mã còn lại. Hai Mã đứng như bức bình phong che trung lộ.'],
+        [[9, 8], [9, 7], 'Đỏ ra Xe sang cột 2. Xe đã sẵn sàng hoạt động.'],
+        [[0, 8], [0, 7], 'Đen cũng ra Xe. Hai bên phát triển cân bằng, bước vào trung cuộc.']] },
+  { n: 'Thuận pháo', d: 'Cả hai bên cùng đặt Pháo giữa, đi cùng một hướng. Thế cờ đối công sôi nổi.',
+    m: [[[7, 7], [7, 4], 'Đỏ đặt Pháo giữa.'],
+        [[2, 7], [2, 4], 'Đen cũng đặt Pháo giữa, Pháo đi từ cùng phía với Pháo đỏ: gọi là Thuận pháo.'],
+        [[9, 7], [7, 6], 'Đỏ ra Mã bảo vệ Tốt giữa.'],
+        [[0, 7], [2, 6], 'Đen ra Mã bảo vệ Tốt giữa.'],
+        [[9, 8], [9, 7], 'Đỏ ra Xe.'],
+        [[0, 8], [0, 7], 'Đen ra Xe. Cả hai bên đều nhanh chóng đưa quân mạnh vào trận.']] },
+  { n: 'Liệt pháo', d: 'Đen đặt Pháo giữa từ phía ngược lại. Thế cờ rất quyết liệt, dễ có đòn sớm.',
+    m: [[[7, 7], [7, 4], 'Đỏ đặt Pháo giữa.'],
+        [[2, 1], [2, 4], 'Đen đặt Pháo giữa từ phía đối diện: gọi là Liệt pháo (nghịch pháo).'],
+        [[9, 7], [7, 6], 'Đỏ ra Mã giữ Tốt giữa.'],
+        [[0, 1], [2, 2], 'Đen ra Mã giữ Tốt giữa.'],
+        [[9, 8], [9, 7], 'Đỏ ra Xe.'],
+        [[0, 0], [0, 1], 'Đen ra Xe sang cột 2. Cả hai đều chuẩn bị tấn công.']] },
+  { n: 'Phi tượng', d: 'Đỏ lên Tượng giữa trước: chắc chắn, phòng thủ tốt rồi mới phản công.',
+    m: [[[9, 6], [7, 4], 'Đỏ lên Tượng vào giữa. Thế cờ vững, khó bị tấn công trung lộ.'],
+        [[0, 1], [2, 2], 'Đen ra Mã.'],
+        [[9, 1], [7, 2], 'Đỏ ra Mã bên trái.'],
+        [[0, 0], [0, 1], 'Đen ra Xe.'],
+        [[9, 0], [9, 1], 'Đỏ ra Xe theo.']] },
+  { n: 'Tiên nhân chỉ lộ', d: 'Đỏ mở đầu bằng nước đẩy Tốt, thăm dò ý đồ của Đen ("tiên nhân chỉ đường").',
+    m: [[[6, 2], [5, 2], 'Đỏ đẩy Tốt cột 7, mở đường cho Mã và Tượng.'],
+        [[3, 6], [4, 6], 'Đen đáp lại bằng nước đẩy Tốt tương tự: thế "Tốt đối Tốt".'],
+        [[9, 1], [7, 2], 'Đỏ nhảy Mã lên ngay sau Tốt vừa đẩy.'],
+        [[0, 1], [2, 2], 'Đen ra Mã.'],
+        [[9, 7], [7, 6], 'Đỏ ra nốt Mã còn lại.'],
+        [[0, 7], [2, 6], 'Đen cũng ra đủ hai Mã. Thế cờ cân bằng.']] }
+];
+const PUZ = [
+  { n: 'Mã hậu pháo', d: 'Mã đã đứng sẵn ngay trước Tướng đen. Hãy dùng Pháo để kết liễu.',
+    pos: [['K', 9, 3], ['k', 0, 4], ['N', 2, 4], ['C', 5, 1], ['p', 6, 0], ['p', 6, 8], ['p', 3, 2], ['p', 3, 6]] },
+  { n: 'Song xe', d: 'Một Xe đã khóa hàng thứ hai. Xe còn lại sẽ làm gì?',
+    pos: [['K', 9, 3], ['k', 0, 4], ['R', 1, 8], ['R', 5, 0], ['p', 6, 2], ['p', 3, 4]] },
+  { n: 'Lộ mặt tướng', d: 'Tướng đỏ đang khóa cột giữa. Hãy tận dụng điều đó.',
+    pos: [['K', 9, 4], ['k', 0, 3], ['R', 4, 8], ['P', 2, 3], ['p', 6, 6]] },
+  { n: 'Pháo trùng', d: 'Hai Sĩ đen tự chặn đường thoát của Tướng. Một Pháo đã ở cột giữa.',
+    pos: [['K', 9, 3], ['k', 0, 4], ['a', 0, 3], ['a', 0, 5], ['C', 4, 4], ['C', 7, 1], ['p', 3, 0]] }
+];
+// [giá trị, tên, Skill Level của máy, thời gian nghĩ (ms)]
+const LEVELS = [['1', 'Mới học', 0, 300], ['2', 'Trung bình', 5, 500], ['3', 'Khá', 11, 800], ['4', 'Mạnh', 20, 1500], ['5', 'Rất mạnh', 20, 4000]];
+const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[3]; return { skill: l[2], ms: l[3] }; };
+
+/* ---------- máy cờ Fairy-Stockfish ---------- */
+const U = i => 'abcdefghi'[i % 9] + (10 - ((i / 9) | 0));
+const toU = m => U(m[0]) + U(m[1]);
+const fromU = s => {
+  const x = /^([a-i])(\d+)([a-i])(\d+)/.exec(s || '');
+  if (!x) return null;
+  const f = (a, n) => (10 - +n) * 9 + a.charCodeAt(0) - 97;
+  return [f(x[1], x[2]), f(x[3], x[4])];
+};
+const E = { sf: null, on: false, job: null, q: [], state: 'loading' };
+const send = c => E.sf.postMessage(c);
+function onLine(l) {
+  const j = E.job;
+  if (!j) return;
+  if (l.startsWith('info ') && l.includes(' pv ') && !/ multipv [2-9]/.test(l)) {
+    const sc = / score (cp|mate) (-?\d+)/.exec(l);
+    if (!sc) return;
+    const n = +sc[2], mate = sc[1] === 'mate' ? n : null;
+    j.info = { depth: +(/ depth (\d+)/.exec(l) || [0, 0])[1], cp: mate == null ? n : (n > 0 ? 20000 - n : -20000 - n), mate, pv: l.split(' pv ')[1].trim().split(/\s+/) };
+    if (j.onInfo) j.onInfo(j.info);
+  } else if (l.startsWith('bestmove')) {
+    E.job = null;
+    const best = l.split(/\s+/)[1];
+    j.res(Object.assign({}, j.info || {}, { best: best && best !== '(none)' ? best : null }));
+    pump();
+  }
+}
+function pump() {
+  if (E.job || !E.q.length) return;
+  const j = E.q.shift();
+  E.job = j; j.info = null;
+  send('setoption name Skill Level value ' + (j.skill ?? 20));
+  send('position startpos' + (j.moves.length ? ' moves ' + j.moves.join(' ') : ''));
+  send(j.ms ? 'go movetime ' + j.ms : 'go infinite');
+}
+function search(moves, opt = {}) {
+  return new Promise(res => {
+    for (const o of E.q) o.res(null);
+    E.q = [Object.assign({ moves: moves.slice() }, opt, { res })];
+    if (E.job) send('stop'); else pump();
+  });
+}
+function stopEngine() { for (const o of E.q) o.res(null); E.q = []; if (E.job) send('stop'); }
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function initEngine() {
+  if (!self.crossOriginIsolated || typeof WebAssembly !== 'object') { E.state = 'off'; return false; }
+  try {
+    await loadScript('stockfish.js');
+    E.sf = await Promise.race([window.Stockfish(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);
+    E.sf.addMessageListener(onLine);
+    const th = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    send('uci'); send('setoption name UCI_Variant value xiangqi');
+    send('setoption name Threads value ' + th); send('setoption name Hash value 32');
+    E.on = true; E.state = 'on';
+    return true;
+  } catch (e) { E.state = 'off'; return false; }
+}
+
+/* ---------- trạng thái ---------- */
+const newPlay = () => ({ b: X.parse(X.START), turn: 'r', stack: [], moves: [], uci: [], last: null, msg: ['', '<p>Bạn cầm quân <b>Đỏ</b> và đi trước. Bấm vào một quân để xem nó đi được những ô nào.</p>'] });
+const newAna = () => ({ b: X.parse(X.START), turn: 'r', stack: [], moves: [], uci: [], last: null });
+const S = {
+  mode: 'play', lab: 'vi', thr: true, lvl: '4',
+  play: newPlay(), ana: newAna(),
+  pieces: { k: 'R', b: X.place(LESSON.R.pos), last: null },
+  open: { k: 0, step: 0 },
+  puz: { k: 0, b: X.place(PUZ[0].pos), last: null, done: false, msg: null, solved: {} }
+};
+let sel = null, hint = null, busy = false;
+const RT = { preP: null, ana: null, anaT: 0 };
+
+try { const d = JSON.parse(localStorage.getItem('cotuong-v2') || 'null'); if (d && d.play && d.play.uci && d.ana) Object.assign(S, d); } catch (e) {}
+const save = () => { try { localStorage.setItem('cotuong-v2', JSON.stringify(S)); } catch (e) {} };
+
+const openBoard = () => { let b = X.parse(X.START); const o = OPEN[S.open.k]; for (let i = 0; i < S.open.step; i++) b = X.make(b, [sq(...o.m[i][0]), sq(...o.m[i][1])]); return b; };
+const cur = () => ({ play: S.play.b, ana: S.ana.b, pieces: S.pieces.b, open: null, puz: S.puz.b })[S.mode] || openBoard();
+const lastMove = () => {
+  if (S.mode === 'open') { const o = OPEN[S.open.k]; return S.open.step ? [sq(...o.m[S.open.step - 1][0]), sq(...o.m[S.open.step - 1][1])] : null; }
+  return S[S.mode].last;
+};
+const moverSide = () => S.mode === 'ana' ? S.ana.turn : 'r';
+
+/* ---------- đánh giá và diễn biến ---------- */
+function evalTxt(cpRed, mateRed) {
+  if (mateRed != null) {
+    const n = Math.abs(mateRed);
+    return mateRed > 0 ? `Đỏ chiếu hết sau ${n} nước` : `Đen chiếu hết sau ${n} nước`;
+  }
+  const a = Math.abs(cpRed), side = cpRed > 0 ? 'Đỏ' : 'Đen';
+  const num = (cpRed > 0 ? '+' : cpRed < 0 ? '−' : '') + (a / 100).toFixed(1).replace('.', ',');
+  if (a < 40) return `Cân bằng (${num})`;
+  if (a < 150) return `${side} nhỉnh hơn (${num})`;
+  if (a < 400) return `${side} ưu thế (${num})`;
+  return `${side} thắng thế (${num})`;
+}
+function pvLine(b, pv, side, n = 10) {
+  const out = [];
+  let bb = b, s = side;
+  for (const u of (pv || []).slice(0, n)) {
+    const m = fromU(u);
+    if (!m || !bb[m[0]]) break;
+    out.push(`<b style="color:${s === 'r' ? 'var(--red)' : 'inherit'}">${X.nota(bb, m[0], m[1])}</b>`);
+    bb = X.make(bb, m); s = X.opp(s);
+  }
+  return out.join(' ');
+}
+const isLegal = (b, side, m) => !!m && X.legal(b, side).some(x => x[0] === m[0] && x[1] === m[1]);
+
+/* ---------- vẽ bàn cờ ---------- */
+const XY = i => [50 + (i % 9) * 100, 50 + ((i / 9) | 0) * 100];
+function drawGrid() {
+  const L = (x1, y1, x2, y2, w = 3) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5e3b17" stroke-width="${w}" stroke-linecap="round"/>`;
+  let s = `<rect x="30" y="30" width="840" height="940" fill="none" stroke="#5e3b17" stroke-width="6" rx="4"/>`;
+  for (let r = 0; r < 10; r++) s += L(50, 50 + r * 100, 850, 50 + r * 100);
+  for (let c = 0; c < 9; c++) {
+    const x = 50 + c * 100;
+    if (c === 0 || c === 8) s += L(x, 50, x, 950); else { s += L(x, 50, x, 450); s += L(x, 550, x, 950); }
+  }
+  s += L(350, 50, 550, 250, 2.5) + L(550, 50, 350, 250, 2.5) + L(350, 750, 550, 950, 2.5) + L(550, 750, 350, 950, 2.5);
+  const mk = (r, c) => {
+    const x = 50 + c * 100, y = 50 + r * 100, g = 9, l = 20;
+    let o = '';
+    for (const sx of [-1, 1]) {
+      if ((sx < 0 && c === 0) || (sx > 0 && c === 8)) continue;
+      for (const sy of [-1, 1]) o += `<path d="M${x + sx * g} ${y + sy * (g + l)}V${y + sy * g}H${x + sx * (g + l)}" fill="none" stroke="#5e3b17" stroke-width="2.5"/>`;
+    }
+    return o;
+  };
+  for (const [r, c] of [[2, 1], [2, 7], [7, 1], [7, 7]]) s += mk(r, c);
+  for (const c of [0, 2, 4, 6, 8]) { s += mk(3, c); s += mk(6, c); }
+  const T = (x, t) => `<text x="${x}" y="514" text-anchor="middle" font-size="46" font-weight="800" fill="#5e3b17" opacity=".75" font-family="Be Vietnam Pro,sans-serif">${t}</text>`;
+  s += T(250, 'Sở hà') + T(650, 'Hán giới');
+  for (let c = 0; c < 9; c++) {
+    s += `<text x="${50 + c * 100}" y="-14" text-anchor="middle" font-size="28" font-weight="600" fill="#5e3b17" font-family="Be Vietnam Pro,sans-serif">${c + 1}</text>`;
+    s += `<text x="${50 + c * 100}" y="1034" text-anchor="middle" font-size="28" font-weight="800" fill="#9b1c16" font-family="Be Vietnam Pro,sans-serif">${9 - c}</text>`;
+  }
+  $('grid').innerHTML = s;
+}
+
+function selMoves(b) {
+  if (sel == null || !b[sel]) return [];
+  const side = X.isRed(b[sel]) ? 'r' : 'b';
+  return X.legal(b, side).filter(m => m[0] === sel);
+}
+
+function drawPieces() {
+  const b = cur(), lm = lastMove();
+  let marks = '';
+  if (lm) for (const i of lm) { const [x, y] = XY(i); marks += `<rect x="${x - 48}" y="${y - 48}" width="96" height="96" rx="12" fill="rgba(240,183,58,.35)" stroke="#b9801b" stroke-width="3"/>`; }
+  const side = S.mode === 'play' ? S.play.turn : moverSide();
+  const threat = S.mode === 'play' && S.thr && S.play.turn === 'r';
+  const checkK = (side === 'r' || side === 'b') && X.inCheck(b, side) ? b.indexOf(side === 'r' ? 'K' : 'k') : -1;
+  const han = S.lab === 'han';
+  let pcs = '';
+  for (let i = 0; i < 90; i++) {
+    const p = b[i];
+    if (!p) continue;
+    const [x, y] = XY(i), red = X.isRed(p), col = red ? '#b3221b' : '#1e1a18', T = p.toUpperCase();
+    const lift = i === sel ? -6 : 0;
+    const lab = han ? HAN[p] : X.NAME[T];
+    const fs = han ? 52 : (lab.length > 4 ? 19 : 24);
+    let ring = '';
+    if (i === sel) ring = `<circle r="50" fill="none" stroke="#f0b73a" stroke-width="7"/>`;
+    else if (i === checkK) ring = `<circle r="50" fill="none" stroke="#e11d1d" stroke-width="7"/>`;
+    else if (threat && red && X.threatened(b, i, 'r')) ring = `<circle r="50" fill="none" stroke="#f97316" stroke-width="6" stroke-dasharray="14 8"/>`;
+    pcs += `<g class="pc" transform="translate(${x},${y + lift})"><circle cx="3" cy="${8 - lift}" r="44" fill="rgba(70,35,10,.35)"/><circle r="44" fill="url(#ivo)" stroke="${col}" stroke-width="3"/><circle r="36" fill="none" stroke="${col}" stroke-width="2.5"/><text y="${han ? 2 : 1}" dominant-baseline="central" text-anchor="middle" font-size="${fs}" font-weight="${han ? 900 : 800}" fill="${col}" font-family="${han ? 'Noto Serif SC,WenQuanYi Zen Hei,serif' : 'Be Vietnam Pro,sans-serif'}">${lab}</text>${ring}</g>`;
+  }
+  let over = '';
+  const ms = selMoves(b);
+  const own = sel != null && b[sel] && X.isRed(b[sel]) === (moverSide() === 'r');
+  const dot = own ? '#167a46' : '#9b1c16';
+  for (const [, t] of ms) {
+    const [x, y] = XY(t);
+    over += b[t] ? `<circle cx="${x}" cy="${y}" r="47" fill="none" stroke="${dot}" stroke-width="7" opacity=".9"/>` : `<circle cx="${x}" cy="${y}" r="15" fill="${dot}" opacity=".85"/>`;
+  }
+  if (hint && b[hint[0]]) {
+    const [x1, y1] = XY(hint[0]), [x2, y2] = XY(hint[1]);
+    const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), k = (d - 40) / d;
+    over += `<line x1="${x1}" y1="${y1}" x2="${x1 + dx * k}" y2="${y1 + dy * k}" stroke="#167a46" stroke-width="16" stroke-linecap="round" opacity=".85" marker-end="url(#arr)"/>`;
+  }
+  $('marks').innerHTML = marks; $('pcs').innerHTML = pcs; $('over').innerHTML = over;
+
+  let t;
+  if (S.mode === 'play') t = S.play.turn === 'r' ? 'Lượt của bạn (Đỏ)' : S.play.turn === 'b' ? 'Máy (Đen) đang nghĩ…' : 'Ván cờ đã kết thúc';
+  else if (S.mode === 'ana') t = S.ana.turn === 'r' ? 'Đỏ đi' : 'Đen đi';
+  else if (S.mode === 'open') t = `Nước ${S.open.step}/${OPEN[S.open.k].m.length}`;
+  else if (S.mode === 'puz') t = 'Đỏ đi trước';
+  else t = 'Bấm vào quân đỏ để đi thử';
+  $('turn').textContent = t;
+  $('labVi').classList.toggle('on', !han); $('labHan').classList.toggle('on', han);
+}
+
+/* ---------- bảng điều khiển ---------- */
+const msgBox = m => m ? `<div class="msg ${m[0]}">${m[1]}</div>` : '';
+function selInfo(b) {
+  if (sel == null || !b[sel]) return '';
+  const p = b[sel], T = p.toUpperCase(), own = X.isRed(p) === (moverSide() === 'r');
+  return `<p class="small"><b>${X.NAME[T]} ${X.isRed(p) ? 'đỏ' : 'đen'}:</b> ${RULE[T]}${own ? '' : ' (Chấm đỏ là các ô quân này có thể đi tới.)'}</p>`;
+}
+const moveList = mv => { let s = ''; for (let i = 0; i < mv.length; i += 2) s += `<span>${i / 2 + 1}. <b>${mv[i]}</b> ${mv[i + 1] || ''}</span>`; return s; };
+const engineNote = () => E.state === 'on' ? '<p class="small">Máy cờ: Fairy-Stockfish.</p>'
+  : E.state === 'loading' ? '<p class="small">Đang nạp máy cờ mạnh…</p>'
+  : '<p class="small">Trình duyệt này chưa chạy được máy cờ mạnh, đang dùng máy dự phòng (yếu hơn). Hãy cập nhật trình duyệt hoặc mở bằng Chrome hay Safari mới.</p>';
+function anaHTML() {
+  const a = S.ana, i = RT.ana;
+  if (!X.legal(a.b, a.turn).length) return `<p><b>${a.turn === 'r' ? 'Đỏ' : 'Đen'} đã bị chiếu hết.</b></p>`;
+  if (!i) return '<p>Máy đang phân tích…</p>';
+  const cpRed = a.turn === 'r' ? i.cp : -i.cp, mateRed = i.mate == null ? null : (a.turn === 'r' ? i.mate : -i.mate);
+  const pct = mateRed != null ? (mateRed > 0 ? 100 : 0) : 50 + 50 * Math.tanh(cpRed / 600);
+  return `<p style="font-size:20px;font-weight:800;margin-bottom:6px">${evalTxt(cpRed, mateRed)}</p>
+    <div style="height:12px;border-radius:6px;background:#1e1a18;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pct.toFixed(1)}%;background:var(--red)"></div></div>
+    <p><span class="small">Diễn biến tốt nhất (độ sâu ${i.depth}):</span><br>${pvLine(a.b, i.pv, a.turn)}</p>`;
+}
+function paneHTML() {
+  const b = cur();
+  if (S.mode === 'play') {
+    const g = S.play;
+    return `<div class="row">
+        <button class="b pri" data-a="hint" ${g.turn !== 'r' || busy ? 'disabled' : ''}>Gợi ý nước đi</button>
+        <button class="b" data-a="undo" ${!g.stack.length || busy ? 'disabled' : ''}>Đi lại</button>
+        <button class="b" data-a="new" ${busy ? 'disabled' : ''}>Ván mới</button>
+        <button class="b" data-a="toana" ${busy || !g.uci.length ? 'disabled' : ''}>Phân tích ván này</button>
+      </div>
+      <div class="row"><label for="lvl">Sức mạnh của máy</label>
+        <select id="lvl">${LEVELS.map(([v, n]) => `<option value="${v}" ${S.lvl === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <label class="chk"><input type="checkbox" id="thr" ${S.thr ? 'checked' : ''}> Báo quân đang bị dọa (vòng cam)</label>
+      ${msgBox(g.msg)}${selInfo(b)}
+      ${g.moves.length ? `<h3>Các nước đã đi</h3><div class="moves">${moveList(g.moves)}</div>` : ''}${engineNote()}`;
+  }
+  if (S.mode === 'ana') {
+    const a = S.ana;
+    return `<h2>Bàn phân tích</h2>
+      <p class="small">Đi quân cho cả hai bên. Máy phân tích liên tục, mũi tên xanh là nước tốt nhất.</p>
+      <div class="msg hint" id="anaOut">${anaHTML()}</div>
+      <div class="row">
+        <button class="b pri" data-a="anaplay" ${RT.ana && RT.ana.pv ? '' : 'disabled'}>Đi nước máy chọn</button>
+        <button class="b" data-a="anaback" ${a.stack.length ? '' : 'disabled'}>Lùi lại</button>
+        <button class="b" data-a="anareset">Thế ban đầu</button>
+      </div>
+      ${selInfo(b)}
+      ${a.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(a.moves)}</div>` : ''}${engineNote()}`;
+  }
+  if (S.mode === 'pieces') {
+    const L = LESSON[S.pieces.k];
+    return `<h2>Cách đi của từng quân</h2>
+      <div class="pieces">${'KABRCNP'.split('').map(k => `<button data-piece="${k}" class="${S.pieces.k === k ? 'on' : ''}">${X.NAME[k]}</button>`).join('')}</div>
+      <h3>${X.NAME[S.pieces.k]}</h3><p>${RULE[S.pieces.k]}</p>
+      <div class="msg hint"><p>${L.note}</p></div>
+      <p class="small">Chấm xanh là ô quân đang chọn đi được. Bấm vào chấm để đi thử, bấm quân khác để xem quân đó.</p>
+      <div class="row"><button class="b" data-a="reset">Đặt lại bàn tập</button></div>`;
+  }
+  if (S.mode === 'open') {
+    const o = OPEN[S.open.k], st = S.open.step;
+    let bb = X.parse(X.START);
+    const names = o.m.map(([f, t]) => { const n = X.nota(bb, sq(...f), sq(...t)); bb = X.make(bb, [sq(...f), sq(...t)]); return n; });
+    return `<h2>Khai cuộc</h2>
+      <div class="list">${OPEN.map((x, i) => `<button data-open="${i}" class="${S.open.k === i ? 'on' : ''}">${x.n}<small>${x.d}</small></button>`).join('')}</div>
+      <div class="row">
+        <button class="b" data-a="o0" ${st ? '' : 'disabled'}>Về đầu</button>
+        <button class="b" data-a="oprev" ${st ? '' : 'disabled'}>← Trước</button>
+        <button class="b pri" data-a="onext" ${st < o.m.length ? '' : 'disabled'}>Nước sau →</button>
+      </div>
+      <div class="steps">${names.map((n, i) => `<button data-step="${i + 1}" class="${st === i + 1 ? 'on' : ''}">${i % 2 ? 'Đen' : 'Đỏ'} ${n}</button>`).join('')}</div>
+      ${msgBox(st ? ['hint', `<p><b>${st % 2 ? 'Đỏ' : 'Đen'} ${names[st - 1]}</b>. ${o.m[st - 1][2]}</p>`] : ['', '<p>Bấm "Nước sau" để xem từng nước, kèm lời giải thích.</p>'])}
+      ${st === o.m.length ? '<div class="row"><button class="b" data-a="opana">Phân tích tiếp thế cờ này</button></div>' : ''}`;
+  }
+  const P = PUZ[S.puz.k];
+  return `<h2>Bài tập chiếu hết</h2>
+    <div class="list">${PUZ.map((x, i) => `<button data-puz="${i}" class="${S.puz.k === i ? 'on' : ''}">${S.puz.solved[i] ? '✓ ' : ''}Bài ${i + 1}: ${x.n}</button>`).join('')}</div>
+    <p><b>Đỏ đi trước, chiếu hết trong 1 nước.</b> ${P.d}</p>
+    ${msgBox(S.puz.msg)}
+    <div class="row"><button class="b" data-a="psol">Xem lời giải</button><button class="b" data-a="preset">Làm lại</button></div>
+    ${selInfo(b)}`;
+}
+function render() {
+  drawPieces();
+  $('pane').innerHTML = paneHTML();
+  for (const bt of $('tabs').children) bt.classList.toggle('on', bt.dataset.mode === S.mode);
+  save();
+}
+
+/* ---------- chơi với máy ---------- */
+const clampV = v => Math.max(-3000, Math.min(3000, v));
+function redTurnStart() {
+  const g = S.play;
+  RT.preP = E.on && g.turn === 'r' && S.mode === 'play' ? search(g.uci, { ms: 3000 }) : null;
+}
+async function getPre(b, uci) {
+  if (E.on) {
+    if (!RT.preP) RT.preP = search(uci, { ms: 800 });
+    if (E.job) send('stop');
+    const r = await RT.preP;
+    RT.preP = null;
+    const m = r && fromU(r.best);
+    if (m && isLegal(b, 'r', m)) return { cp: r.cp ?? 0, m, mate: r.mate };
+  }
+  const r = X.best(b, 'r', 2);
+  return { cp: r.v, m: r.m, mate: r.v > 50000 ? 1 : null };
+}
+async function playMove(f, t) {
+  const g = S.play, b = g.b;
+  busy = true; sel = null; hint = null;
+  const pre = await getPre(b, g.uci);
+  const n = X.nota(b, f, t);
+  g.stack.push(X.enc(b)); g.moves.push(n); g.uci.push(toU([f, t]));
+  g.b = X.make(b, [f, t]); g.last = [f, t];
+  if (!X.legal(g.b, 'b').length) { g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
+  g.turn = 'b'; g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
+  // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
+  const L = lvl();
+  let post = null, redAfter;
+  if (E.on) {
+    post = await search(g.uci, { ms: L.skill === 20 ? L.ms : 700 });
+    redAfter = post && post.cp != null ? -post.cp : null;
+  }
+  if (redAfter == null) { const r = X.best(g.b, 'b', 1); redAfter = -r.v; }
+  const loss = clampV(pre.cp) - clampV(redAfter);
+  const better = pre.m && (pre.m[0] !== f || pre.m[1] !== t);
+  const bm = better ? `<b>${X.nota(b, ...pre.m)}</b> (${X.words(b, ...pre.m).toLowerCase()})` : '';
+  let coach;
+  if (better && pre.mate > 0 && !(redAfter > 15000)) coach = ['bad', `<p>Bạn vừa bỏ lỡ đòn thắng: ${bm} dẫn tới chiếu hết sau ${pre.mate} nước.</p>`];
+  else if (better && loss >= 200) coach = ['bad', `<p><b>Nước ${n} là nước hớ.</b> Nước tốt hơn: ${bm}. ${X.reason(b, pre.m, 'r')}</p>`];
+  else if (better && loss >= 70) coach = ['hint', `<p>Nước ${n} chưa chính xác. Nước tốt hơn: ${bm}.</p>`];
+  else coach = ['ok', `<p>Nước ${n}: tốt!</p>`];
+  coach.push(redAfter);
+  await aiMove(coach, L.skill === 20 ? post : null);
+}
+async function aiMove(coach, ready) {
+  const g = S.play, L = lvl();
+  busy = true;
+  let m = null;
+  if (E.on) {
+    const r = ready && ready.best ? ready : await search(g.uci, { ms: L.ms, skill: L.skill });
+    m = r && fromU(r.best);
+    if (!isLegal(g.b, 'b', m)) m = null;
+  }
+  if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, 'b', 1, 120) : X.best(g.b, 'b', Math.min(3, n))).m; }
+  const n = X.nota(g.b, ...m), w = X.words(g.b, ...m), cap = g.b[m[1]];
+  g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = 'r'; busy = false;
+  let txt = (coach ? coach[1] : '') + `<p>Máy đi <b>${n}</b> (${w.toLowerCase()}${cap ? ', ăn ' + X.NAME[cap.toUpperCase()] + ' của bạn' : ''}).</p>`;
+  let cls = coach ? coach[0] : '';
+  if (coach && coach[2] != null && E.on) txt += `<p class="small">Đánh giá: ${evalTxt(coach[2], coach[2] > 15000 ? 20000 - coach[2] : coach[2] < -15000 ? -(20000 + coach[2]) : null)}</p>`;
+  if (!X.legal(g.b, 'r').length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
+  else if (X.inCheck(g.b, 'r')) { txt += '<p><b>Bạn đang bị chiếu!</b></p>'; cls = 'bad'; }
+  g.msg = [cls, txt];
+  render();
+  redTurnStart();
+}
+async function showHint() {
+  const g = S.play, b = g.b;
+  busy = true; g.msg = ['hint', '<p>Máy đang phân tích…</p>']; render();
+  let m = null, info = null;
+  if (E.on) {
+    RT.preP = search(g.uci, { ms: 2000 });
+    info = await RT.preP;
+    m = info && fromU(info.best);
+    if (!isLegal(b, 'r', m)) m = null;
+    if (m) RT.preP = Promise.resolve(info);
+  }
+  if (!m) m = X.best(b, 'r', 3).m;
+  busy = false; hint = m; sel = null;
+  let txt = `<p><b>Gợi ý: ${X.nota(b, ...m)}</b>, ${X.words(b, ...m).toLowerCase()}.</p><p>${X.reason(b, m, 'r')}</p>`;
+  if (info && info.pv) txt += `<p class="small">${evalTxt(info.cp, info.mate)}. Diễn biến dự kiến:</p><p>${pvLine(b, info.pv, 'r')}</p>`;
+  g.msg = ['hint', txt];
+  render();
+}
+
+/* ---------- bàn phân tích ---------- */
+function anaGo() {
+  const a = S.ana;
+  RT.ana = null; hint = null;
+  if (!X.legal(a.b, a.turn).length) { stopEngine(); return; }
+  if (!E.on) {
+    const r = X.best(a.b, a.turn, 3);
+    RT.ana = { depth: 3, cp: r.v, mate: null, pv: [toU(r.m)] }; hint = r.m;
+    return;
+  }
+  search(a.uci, { onInfo: i => {
+    RT.ana = i;
+    const now = Date.now();
+    if (now - RT.anaT < 300) return;
+    RT.anaT = now;
+    anaPaint();
+  } }).then(() => { if (S.mode === 'ana') anaPaint(); });
+}
+function anaPaint() {
+  if (S.mode !== 'ana') return;
+  const i = RT.ana, m = i && i.pv && fromU(i.pv[0]);
+  hint = m && S.ana.b[m[0]] ? m : null;
+  drawPieces();
+  const o = $('anaOut'); if (o) o.innerHTML = anaHTML();
+  const bt = document.querySelector('[data-a="anaplay"]'); if (bt) bt.disabled = !hint;
+}
+function anaMove(m) {
+  const a = S.ana;
+  a.stack.push(X.enc(a.b)); a.moves.push(X.nota(a.b, ...m)); a.uci.push(toU(m));
+  a.b = X.make(a.b, m); a.last = m; a.turn = X.opp(a.turn); sel = null;
+  anaGo(); render();
+}
+function anaLoad(uciList) {
+  const a = S.ana = newAna();
+  for (const u of uciList) { const m = fromU(u); a.stack.push(X.enc(a.b)); a.moves.push(X.nota(a.b, ...m)); a.uci.push(u); a.b = X.make(a.b, m); a.last = m; a.turn = X.opp(a.turn); }
+}
+
+/* ---------- bài tập ---------- */
+function puzMove(f, t) {
+  const P = S.puz, b = P.b, nb = X.make(b, [f, t]), n = X.nota(b, f, t);
+  P.b = nb; P.last = [f, t]; sel = null; hint = null;
+  if (!X.legal(nb, 'b').length) { P.done = true; P.solved[P.k] = 1; P.msg = ['ok', `<p><b>Chính xác!</b> ${n} là nước chiếu hết. Tướng đen không còn đường thoát.</p>`]; render(); return; }
+  P.msg = ['bad', `<p>${n}: ${X.inCheck(nb, 'b') ? 'có chiếu, nhưng Tướng đen vẫn thoát được.' : 'nước này chưa chiếu Tướng.'} Thử lại nhé!</p>`];
+  busy = true; render();
+  setTimeout(() => { P.b = X.place(PUZ[P.k].pos); P.last = null; busy = false; render(); }, 1500);
+}
+
+/* ---------- thao tác ---------- */
+function tap(i) {
+  if (busy || S.mode === 'open') return;
+  if (S.mode === 'play' && S.play.turn !== 'r') return;
+  if (S.mode === 'puz' && S.puz.done) return;
+  const b = cur(), p = b[i], side = moverSide();
+  if (sel != null && b[sel] && X.isRed(b[sel]) === (side === 'r')) {
+    const m = selMoves(b).find(x => x[1] === i);
+    if (m) {
+      if (S.mode === 'play') return void playMove(sel, i);
+      if (S.mode === 'puz') return puzMove(sel, i);
+      if (S.mode === 'ana') return anaMove(m);
+      S.pieces.b = X.make(b, m); S.pieces.last = m; sel = i; return render();
+    }
+  }
+  const canView = S.mode === 'play' || S.mode === 'ana';
+  if (p && (X.isRed(p) === (side === 'r') || canView)) sel = sel === i ? null : i; else sel = null;
+  render();
+}
+function setMode(m) {
+  if (S.mode === m) return;
+  if (S.mode === 'ana' || S.mode === 'play') stopEngine();
+  RT.preP = null;
+  S.mode = m; sel = null; hint = null;
+  if (m === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
+  if (m === 'ana') anaGo();
+  if (m === 'play') redTurnStart();
+  render();
+}
+
+$('sv').addEventListener('click', e => {
+  const sv = $('sv'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(sv.getScreenCTM().inverse());
+  const c = Math.floor(q.x / 100), r = Math.floor(q.y / 100);
+  if (r >= 0 && r < 10 && c >= 0 && c < 9) tap(r * 9 + c);
+});
+$('tabs').addEventListener('click', e => { const m = e.target.closest('[data-mode]'); if (m && !busy) setMode(m.dataset.mode); });
+document.querySelector('.seg').addEventListener('click', e => { const m = e.target.closest('[data-lab]'); if (m) { S.lab = m.dataset.lab; render(); } });
+$('pane').addEventListener('change', e => {
+  if (e.target.id === 'lvl') { S.lvl = e.target.value; save(); }
+  if (e.target.id === 'thr') { S.thr = e.target.checked; render(); }
+});
+$('pane').addEventListener('click', e => {
+  const el = e.target.closest('button'); if (!el || el.disabled) return;
+  const d = el.dataset, g = S.play, a = S.ana;
+  if (d.a === 'new') { stopEngine(); S.play = newPlay(); sel = null; hint = null; redTurnStart(); }
+  else if (d.a === 'undo') {
+    if (!g.stack.length) return;
+    stopEngine();
+    const back = g.moves.length % 2 === 0 ? 2 : 1;
+    g.b = X.dec(g.stack.pop()); g.moves.splice(-back); g.uci.splice(-back); g.turn = 'r'; g.last = null; sel = null; hint = null;
+    g.msg = ['', '<p>Đã đi lại. Hãy thử một nước khác.</p>'];
+    redTurnStart();
+  }
+  else if (d.a === 'hint') return void showHint();
+  else if (d.a === 'toana') { anaLoad(g.uci); return setMode('ana'); }
+  else if (d.a === 'opana') { const o = OPEN[S.open.k]; anaLoad(o.m.map(([f, t]) => toU([sq(...f), sq(...t)]))); return setMode('ana'); }
+  else if (d.a === 'anaplay') { if (hint) return anaMove(hint); return; }
+  else if (d.a === 'anaback') {
+    if (!a.stack.length) return;
+    a.b = X.dec(a.stack.pop()); a.moves.pop(); a.uci.pop(); a.turn = X.opp(a.turn); a.last = null; sel = null; anaGo();
+  }
+  else if (d.a === 'anareset') { S.ana = newAna(); sel = null; anaGo(); }
+  else if (d.piece) { S.pieces = { k: d.piece, b: X.place(LESSON[d.piece].pos), last: null }; sel = sq(...LESSON[d.piece].sel); }
+  else if (d.a === 'reset') { S.pieces.b = X.place(LESSON[S.pieces.k].pos); S.pieces.last = null; sel = sq(...LESSON[S.pieces.k].sel); }
+  else if (d.open) { S.open = { k: +d.open, step: 0 }; }
+  else if (d.a === 'o0') S.open.step = 0;
+  else if (d.a === 'oprev') S.open.step = Math.max(0, S.open.step - 1);
+  else if (d.a === 'onext') S.open.step = Math.min(OPEN[S.open.k].m.length, S.open.step + 1);
+  else if (d.step) S.open.step = +d.step;
+  else if (d.puz) { S.puz = { k: +d.puz, b: X.place(PUZ[+d.puz].pos), last: null, done: false, msg: null, solved: S.puz.solved }; sel = null; hint = null; }
+  else if (d.a === 'preset') { Object.assign(S.puz, { b: X.place(PUZ[S.puz.k].pos), last: null, done: false, msg: null }); sel = null; hint = null; }
+  else if (d.a === 'psol') {
+    const b = X.place(PUZ[S.puz.k].pos), r = X.best(b, 'r', 2);
+    Object.assign(S.puz, { b, last: null, done: false, msg: ['hint', `<p>Lời giải: <b>${X.nota(b, ...r.m)}</b>, ${X.words(b, ...r.m).toLowerCase()}. Hãy tự đi thử nước này trên bàn cờ.</p>`] });
+    hint = r.m; sel = null;
+  }
+  render();
+});
+document.addEventListener('keydown', e => {
+  if (S.mode !== 'open' || e.target.closest('input,select')) return;
+  if (e.key === 'ArrowRight') { S.open.step = Math.min(OPEN[S.open.k].m.length, S.open.step + 1); render(); }
+  if (e.key === 'ArrowLeft') { S.open.step = Math.max(0, S.open.step - 1); render(); }
+});
+
+const vals = [['Xe', 9], ['Pháo', 4.5], ['Mã', 4], ['Sĩ', 2], ['Tượng', 2], ['Tốt qua sông', 2], ['Tốt', 1]];
+$('vals').innerHTML = vals.map(([n, v]) => `<div class="bar"><span>${n}</span><i style="width:${v / 9 * 100}%"></i><span>${v}</span></div>`).join('');
+
+/* ---------- cài đặt ứng dụng và chế độ ngoại tuyến ---------- */
+let deferred = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('install').style.display = 'inline-block'; });
+$('install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('install').style.display = 'none'; });
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('iosTip').style.display = 'none';
+
+// Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
+// nên lần mở đầu tiên trang tự tải lại một lần.
+async function boot() {
+  const sw = 'serviceWorker' in navigator && self.isSecureContext;
+  if (sw && !self.crossOriginIsolated) {
+    let tried = false;
+    try { tried = sessionStorage.getItem('coi-reload') === '1'; } catch (e) {}
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      if (!tried) {
+        try { sessionStorage.setItem('coi-reload', '1'); } catch (e) {}
+        if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r); setTimeout(r, 5000); });
+        if (navigator.serviceWorker.controller) { location.reload(); return; }
+      }
+    } catch (e) {}
+  } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await initEngine();
+  if (S.play.turn === 'b') aiMove(null, null);
+  else if (S.mode === 'play') redTurnStart();
+  if (S.mode === 'ana') anaGo();
+  render();
+}
+
+if (S.mode === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
+drawGrid(); render();
+boot();
+}

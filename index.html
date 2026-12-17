@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cờ tướng: học và luyện</title>
+<meta name="description" content="Học và luyện cờ tướng: chơi với máy, xem gợi ý nước đi, học cách đi quân, khai cuộc và bài tập chiếu hết.">
+<meta name="theme-color" content="#7d1a17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cờ tướng">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&text=%E5%B8%A5%E4%BB%95%E7%9B%B8%E5%82%8C%E4%BF%A5%E7%82%AE%E5%85%B5%E5%B0%87%E5%A3%AB%E8%B1%A1%E9%A6%AC%E8%BB%8A%E7%A0%B2%E5%8D%92&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#7d1a17;--bg2:#5f1210;--card:#fbf3e4;--ink:#2a1410;--soft:#6b4a3f;--cream:#fff3dd;--gold:#f0b73a;--green:#1e7a4c;--red:#b3221b;--wood:#ecc98e;--wood2:#d9ab62;--line:#5e3b17;--warn:#c2410c}
+@media(prefers-color-scheme:dark){:root{--bg:#2b0b0a;--bg2:#1f0807;--card:#3a1613;--ink:#f6e8d4;--soft:#d1b49c}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--cream);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding:clamp(16px,3vw,40px) max(4vw,16px,env(safe-area-inset-right,0px)) clamp(20px,3vw,40px) max(4vw,16px,env(safe-area-inset-left,0px))}
+.top{padding-top:max(16px,env(safe-area-inset-top,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+.lead{margin:0 0 18px;color:#f3d9c0;max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
+.boardbox{background:linear-gradient(160deg,var(--wood),var(--wood2));border-radius:16px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.25);max-width:min(100%,calc((100vh - 40px)*.84));margin:0 auto;width:100%}
+svg#sv{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;cursor:pointer}
+.under{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:12px;max-width:min(100%,calc((100vh - 40px)*.84));margin-inline:auto}
+.turn{font-weight:600}
+.seg{display:inline-flex;background:var(--bg2);border-radius:999px;padding:3px}
+.seg button{background:none;border:0;color:var(--cream);min-height:38px;padding:0 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+.seg button.on{background:var(--cream);color:#4a1210;font-weight:700}
+.panel{background:var(--card);color:var(--ink);border-radius:18px;padding:clamp(16px,2.4vw,26px);box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tabs button{flex:1 1 auto;min-height:44px;border:2px solid transparent;background:rgba(125,26,23,.08);color:var(--ink);border-radius:12px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:0 12px}
+.tabs button.on{background:var(--red);color:#fff}
+h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+button.b{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(125,26,23,.25);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button.b.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.b:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;padding:0 10px;border:2px solid rgba(125,26,23,.25);background:var(--card);color:var(--ink)}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:22px;height:22px;accent-color:var(--red)}
+.msg{border-radius:14px;padding:12px 14px;margin:4px 0 12px;background:rgba(125,26,23,.07);border-left:5px solid var(--soft)}
+.msg.ok{border-color:var(--green);background:rgba(30,122,76,.12)}
+.msg.bad{border-color:var(--warn);background:rgba(194,65,12,.12)}
+.msg.hint{border-color:var(--gold);background:rgba(240,183,58,.18)}
+.msg p:last-child{margin:0}
+.moves{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:15px;color:var(--soft);max-height:140px;overflow:auto}
+.moves b{color:var(--ink);font-weight:600}
+.pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-bottom:14px}
+.pieces button,.list button{min-height:48px;border-radius:12px;border:2px solid rgba(125,26,23,.2);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:6px 10px;text-align:left}
+.pieces button.on,.list button.on{border-color:var(--red);background:rgba(179,34,27,.1)}
+.list{display:grid;gap:8px;margin-bottom:14px}
+.list small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.steps button{min-height:40px;min-width:64px;border-radius:10px;border:2px solid rgba(125,26,23,.2);background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.steps button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.small{font-size:14px;color:var(--soft)}
+.tips{background:var(--bg2)}
+.tips h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin-bottom:18px;color:var(--cream)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:clamp(16px,2.4vw,28px)}
+.tip h3{color:var(--gold)}
+.tip ul{margin:0;padding-left:20px}
+.tip li{margin-bottom:8px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin-bottom:8px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--gold)}
+.bar span:last-child{text-align:right;font-weight:700}
+.foot{padding-bottom:max(24px,env(safe-area-inset-bottom,0px));color:#f3d9c0;font-size:14px}
+#install{display:none}
+@media(prefers-reduced-motion:no-preference){.pc{transition:transform .15s}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Cờ tướng: học và luyện</h1>
+    <p class="lead">Chơi với máy và nhận gợi ý từng nước. Học cách đi quân, các khai cuộc phổ biến và giải bài tập chiếu hết.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap main">
+    <div>
+      <div class="boardbox">
+        <svg id="sv" viewBox="0 -44 900 1088" role="img" aria-label="Bàn cờ tướng">
+          <defs>
+            <radialGradient id="ivo" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6c992"/></radialGradient>
+            <marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#167a46"/></marker>
+          </defs>
+          <g id="grid"></g><g id="marks"></g><g id="pcs"></g><g id="over"></g>
+        </svg>
+      </div>
+      <div class="under">
+        <span class="turn" id="turn"></span>
+        <span class="seg" role="group" aria-label="Chữ trên quân cờ">
+          <button id="labVi" data-lab="vi">Chữ Việt</button><button id="labHan" data-lab="han">Chữ Hán</button>
+        </span>
+      </div>
+    </div>
+
+    <section class="panel">
+      <nav class="tabs" id="tabs">
+        <button data-mode="play">Chơi với máy</button>
+        <button data-mode="ana">Phân tích</button>
+        <button data-mode="pieces">Cách đi quân</button>
+        <button data-mode="open">Khai cuộc</button>
+        <button data-mode="puz">Bài tập</button>
+      </nav>
+      <div id="pane"></div>
+    </section>
+  </div>
+</main>
+
+<section class="band tips">
+  <div class="wrap">
+    <h2>Bí quyết để đánh cờ hay hơn</h2>
+    <div class="grid">
+      <div class="tip">
+        <h3>Giá trị ước lượng của các quân</h3>
+        <div id="vals"></div>
+        <p class="small">Tính theo Tốt chưa qua sông là 1. Dùng để quyết định có nên đổi quân hay không.</p>
+      </div>
+      <div class="tip">
+        <h3>Nguyên tắc khai cuộc</h3>
+        <ul>
+          <li>Ra Xe sớm. Xe là quân mạnh nhất, đừng để nó nằm im ở góc.</li>
+          <li>Nhảy Mã lên trước để mở đường cho Xe.</li>
+          <li>Không đi một quân nhiều lần khi các quân khác chưa ra.</li>
+          <li>Đừng tham ăn Tốt khi quân mình chưa phát triển xong.</li>
+          <li>Giữ Sĩ, Tượng đầy đủ để Tướng được che chắn.</li>
+        </ul>
+      </div>
+      <div class="tip">
+        <h3>Đòn chiến thuật cần biết</h3>
+        <ul>
+          <li><b>Bắt đôi:</b> một quân dọa ăn hai quân cùng lúc, đối phương chỉ cứu được một. Mã rất giỏi đòn này.</li>
+          <li><b>Ghim:</b> quân đối phương không dám đi vì phía sau là quân quý hơn hoặc Tướng.</li>
+          <li><b>Lộ mặt tướng:</b> Tướng của bạn khóa cả cột, Tướng đối phương không được đứng đối diện.</li>
+          <li><b>Chiếu bí:</b> luyện các thế Mã hậu pháo, Song xe, Pháo trùng trong phần Bài tập.</li>
+        </ul>
+      </div>
+      <div class="tip">
+        <h3>Cách đọc ký hiệu nước đi</h3>
+        <p>Mỗi bên đếm cột từ <b>phải sang trái</b> theo hướng mình ngồi, từ 1 đến 9. Số cột in ở mép bàn cờ.</p>
+        <ul>
+          <li><b>P2-5</b>: Pháo ở cột 2 đi ngang (-) sang cột 5.</li>
+          <li><b>X1.2</b>: Xe ở cột 1 tiến (.) 2 bước.</li>
+          <li><b>M8/7</b>: Mã ở cột 8 lùi (/) về cột 7.</li>
+          <li>Chữ cái: Tg Tướng, S Sĩ, T Tượng, X Xe, P Pháo, M Mã, B Tốt.</li>
+        </ul>
+      </div>
+      <div class="tip">
+        <h3>Thói quen luyện tập</h3>
+        <ul>
+          <li>Trước mỗi nước, tự hỏi: đối phương vừa đi để dọa gì?</li>
+          <li>Bật "Báo quân đang bị dọa" khi mới học, tắt dần khi đã quen.</li>
+          <li>Chỉ bấm Gợi ý sau khi đã tự nghĩ, rồi so sánh với ý mình.</li>
+          <li>Mỗi ngày giải lại các bài tập chiếu hết cho thuộc thế cờ.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <button class="b" id="install" style="color:var(--cream);border-color:rgba(255,243,221,.4)">Cài ứng dụng vào máy</button>
+    <p id="iosTip" style="margin-top:10px">Cài lên điện thoại: trên iPhone, mở bằng Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính". Trên Android, mở bằng Chrome, bấm menu ⋮ rồi chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính". Sau khi cài, ứng dụng chơi được cả khi không có mạng.</p>
+    <p>Máy cờ: <a href="https://github.com/fairy-stockfish/Fairy-Stockfish" style="color:var(--gold)">Fairy-Stockfish</a>, phần mềm mã nguồn mở theo giấy phép GPL-3.0. Ứng dụng này cũng được phát hành theo GPL-3.0.</p>
+  </div>
+</footer>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

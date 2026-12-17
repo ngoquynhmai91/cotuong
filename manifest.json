@@ -1,0 +1,17 @@
+{
+  "name": "Cờ tướng: học và luyện",
+  "short_name": "Cờ tướng",
+  "description": "Chơi cờ tướng với máy mạnh, xem gợi ý, phân tích thế cờ, học khai cuộc và giải bài tập.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#7d1a17",
+  "theme_color": "#7d1a17",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
