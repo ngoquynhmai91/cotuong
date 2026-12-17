@@ -587,9 +587,9 @@ async function boot() {
     let tried = false;
     try { tried = sessionStorage.getItem('coi-reload') === '1'; } catch (e) {}
     try {
-      await navigator.serviceWorker.register('sw.js');
+      await Promise.race([navigator.serviceWorker.register('sw.js'), new Promise((_, no) => setTimeout(() => no(new Error('sw timeout')), 4000))]);
       if (!tried) {
-        try { sessionStorage.setItem('coi-reload', '1'); } catch (e) {}
+        try { sessionStorage.setItem('coi-reload', '1'); } catch (e) { throw e; }
         if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r); setTimeout(r, 5000); });
         if (navigator.serviceWorker.controller) { location.reload(); return; }
       }

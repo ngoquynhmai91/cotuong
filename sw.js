@@ -1,6 +1,6 @@
 // Service worker: lưu ứng dụng để chơi khi không có mạng, và thêm header
 // COOP/COEP để máy cờ (WebAssembly nhiều luồng) chạy được trên GitHub Pages.
-const CACHE = 'cotuong-v3';
+const CACHE = 'cotuong-v4';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'stockfish.js', 'stockfish.wasm', 'stockfish.worker.js',
   'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
