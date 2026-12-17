@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cờ tướng: học và luyện</title>
-<meta name="claude:search" content="Ứng dụng cờ tướng để học và luyện: chơi với máy có nhiều mức sức mạnh, nhận xét và gợi ý từng nước kèm diễn biến, bàn phân tích thế cờ. Có phần học cách đi quân, các khai cuộc phổ biến và bài tập chiếu hết. Bàn cờ gỗ trên nền đỏ sơn mài, quân cờ ghi chữ Việt hoặc chữ Hán. Còn gọi là xiangqi, cờ tướng Trung Hoa.">
+<meta name="claude:search" content="Ứng dụng cờ tướng để học và luyện: chơi với máy có nhiều mức sức mạnh, nhận xét và gợi ý từng nước kèm diễn biến, bàn phân tích thế cờ. Có phần học cách đi quân, các khai cuộc phổ biến và bài tập chiếu hết. Bàn cờ gỗ trên nền đỏ sơn mài, quân cờ ghi chữ Hán truyền thống hoặc chữ Việt. Còn gọi là xiangqi, cờ tướng Trung Hoa.">
 <meta name="description" content="Học và luyện cờ tướng: chơi với máy, xem gợi ý nước đi, học cách đi quân, khai cuộc và bài tập chiếu hết.">
 <meta name="theme-color" content="#7d1a17">
 <link rel="manifest" href="manifest.json">
@@ -105,7 +105,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
       <div class="under">
         <span class="turn" id="turn"></span>
         <span class="seg" role="group" aria-label="Chữ trên quân cờ">
-          <button id="labVi" data-lab="vi">Chữ Việt</button><button id="labHan" data-lab="han">Chữ Hán</button>
+          <button id="labHan" data-lab="han">Chữ Hán</button><button id="labVi" data-lab="vi">Chữ Việt</button>
         </span>
       </div>
     </div>
@@ -153,12 +153,13 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
       </div>
       <div class="tip">
         <h3>Cách đọc ký hiệu nước đi</h3>
-        <p>Mỗi bên đếm cột từ <b>phải sang trái</b> theo hướng mình ngồi, từ 1 đến 9. Số cột in ở mép bàn cờ.</p>
+        <p>Mỗi bên đếm cột từ <b>phải sang trái</b> theo hướng mình ngồi, từ 1 đến 9. Bên Đỏ ghi số bằng chữ Hán (一 đến 九), bên Đen ghi số thường. Số cột in ở mép bàn cờ.</p>
         <ul>
-          <li><b>P2-5</b>: Pháo ở cột 2 đi ngang (-) sang cột 5.</li>
-          <li><b>X1.2</b>: Xe ở cột 1 tiến (.) 2 bước.</li>
-          <li><b>M8/7</b>: Mã ở cột 8 lùi (/) về cột 7.</li>
-          <li>Chữ cái: Tg Tướng, S Sĩ, T Tượng, X Xe, P Pháo, M Mã, B Tốt.</li>
+          <li><b>炮二平五</b> (Pháo 2 bình 5): Pháo ở cột 2 đi ngang (平 bình) sang cột 5.</li>
+          <li><b>俥一進二</b> (Xe 1 tấn 2): Xe ở cột 1 tiến (進 tấn) 2 bước.</li>
+          <li><b>馬8退7</b> (Mã 8 thoái 7): Mã đen ở cột 8 lùi (退 thoái) về cột 7.</li>
+          <li>Hai quân cùng loại trên một cột: 前 trước, 後 sau, ví dụ 前炮平四.</li>
+          <li>Ở chế độ Chữ Việt, ký hiệu viết gọn: P2-5, X1.2, M8/7 (. tấn, / thoái, - bình).</li>
         </ul>
       </div>
       <div class="tip">

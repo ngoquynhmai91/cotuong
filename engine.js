@@ -212,6 +212,31 @@
     return LET[T] + tag + act + num;
   }
 
+
+  const HANP = { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵', k: '將', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' };
+  const CNUM = '一二三四五六七八九';
+  // Ký hiệu truyền thống: [chữ Hán, cách đọc tiếng Việt], ví dụ ['炮二平五', 'Pháo 2 bình 5']
+  function notaCN(b, f, t) {
+    const p = b[f], red = isRed(p), T = p.toUpperCase();
+    const fr = (f / 9) | 0, fc = f % 9, tr = (t / 9) | 0, tc = t % 9;
+    const file = c => (red ? 9 - c : c + 1), num = n => (red ? CNUM[n - 1] : String(n));
+    const others = [];
+    for (let r = 0; r < 10; r++) if (r !== fr && b[r * 9 + fc] === p) others.push(r);
+    let head = HANP[p] + num(file(fc)), vh = NAME[T] + ' ' + file(fc);
+    if (others.length && T !== 'K' && T !== 'A' && T !== 'B') {
+      const front = red ? others.every(r => r > fr) : others.every(r => r < fr);
+      head = (front ? '前' : '後') + HANP[p]; vh = NAME[T] + (front ? ' trước' : ' sau');
+    }
+    let a, va, n;
+    if (fr === tr) { a = '平'; va = 'bình'; n = file(tc); }
+    else {
+      const fw = red ? tr < fr : tr > fr;
+      a = fw ? '進' : '退'; va = fw ? 'tấn' : 'thoái';
+      n = 'NAB'.includes(T) ? file(tc) : Math.abs(tr - fr);
+    }
+    return [head + a + num(n), `${vh} ${va} ${n}`];
+  }
+
   function words(b, f, t) {
     const p = b[f], red = isRed(p), T = p.toUpperCase();
     const fr = (f / 9) | 0, tr = (t / 9) | 0, tc = t % 9;
@@ -240,5 +265,5 @@
     return txt[0].toUpperCase() + txt.slice(1) + '.';
   }
 
-  root.XQ = { START, parse, place, enc, dec, gen, legal, make, inCheck, attacked, best, threatened, nota, words, reason, evalB, isRed, opp, NAME, MATE };
+  root.XQ = { START, parse, place, enc, dec, gen, legal, make, inCheck, attacked, best, threatened, nota, notaCN, HANP, words, reason, evalB, isRed, opp, NAME, MATE };
 })(typeof window !== 'undefined' ? window : globalThis);
