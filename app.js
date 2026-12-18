@@ -192,7 +192,7 @@ async function initEngine() {
       print: onLine, printErr: () => {}
     }), timeout]);
     // Dùng gần hết nhân xử lý của máy: càng nhiều luồng, Pikafish tính càng sâu
-    const th = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
+    const hc = navigator.hardwareConcurrency || 2, th = hc <= 4 ? hc : Math.min(6, hc - 1); // iPhone thường chỉ báo 4 nhân dù có 6
     send('uci');
     send('setoption name Threads value ' + th); E.th = th;
     send('setoption name Hash value 128');
