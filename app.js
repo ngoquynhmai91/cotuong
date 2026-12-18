@@ -1192,6 +1192,22 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 
 // Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
 // nên lần mở đầu tiên trang tự tải lại một lần.
+// Phiên bản ứng dụng: tăng cùng version.json mỗi lần phát hành. Khi trên mạng có bản mới, ứng dụng tự tải lại.
+const APP_VER = '18';
+let updAsk = false;
+async function checkUpdate(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const v = (await r.json()).v;
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) reg.update().catch(() => {}); }
+    if (v && v !== APP_VER) {
+      const g = S.play, mid = busy || (g && g.clk && g.clk.run);
+      if (!mid || manual) { location.reload(); return; }
+      if (!updAsk) { updAsk = true; const el = $('updBar'); if (el) el.style.display = ''; }
+    } else if (manual) alert('Bạn đang dùng bản mới nhất (phiên bản ' + APP_VER + ').');
+  } catch (e) { if (manual) alert('Không kiểm tra được, hãy thử lại khi có mạng.'); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 async function boot() {
   const sw = 'serviceWorker' in navigator && self.isSecureContext;
   if (sw && !self.crossOriginIsolated) {
@@ -1206,6 +1222,10 @@ async function boot() {
       }
     } catch (e) {}
   } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
+  checkUpdate(false);
+  $('verTxt').textContent = APP_VER;
+  $('updBar').onclick = () => location.reload();
+  $('chkUpd').onclick = () => checkUpdate(true);
   const eng = initEngine();
   if (S.mode === 'play') clkResume(S.play);
   render();

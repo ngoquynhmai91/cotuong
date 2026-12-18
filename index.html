@@ -103,6 +103,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
   </div>
 </header>
 
+<div id="updBar" style="display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:#f0b73a;color:#2a1a12;font-weight:700;padding:10px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer">Đã có bản mới. Bấm vào đây để cập nhật.</div>
 <main class="band" style="padding-top:0">
   <div class="wrap main">
     <div>
@@ -195,12 +196,13 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 <footer class="band foot">
   <div class="wrap">
     <button class="b" id="install" style="color:var(--cream);border-color:rgba(255,243,221,.4)">Cài ứng dụng vào máy</button>
+    <p class="small" style="margin-top:10px">Phiên bản <b id="verTxt"></b> · <button class="b" id="chkUpd" style="color:var(--cream);border-color:rgba(255,243,221,.4);padding:4px 12px;min-height:0">Kiểm tra bản mới</button></p>
     <p id="iosTip" style="margin-top:10px">Cài lên điện thoại: trên iPhone, mở bằng Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính". Trên Android, mở bằng Chrome, bấm menu ⋮ rồi chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính". Sau khi cài, ứng dụng chơi được cả khi không có mạng.</p>
     <p>Máy cờ: <a href="https://github.com/official-pikafish/Pikafish" style="color:var(--gold)">Pikafish</a> (mạng nơ-ron NNUE), phần mềm mã nguồn mở theo giấy phép GPL-3.0. Ứng dụng này cũng được phát hành theo GPL-3.0; mã nguồn và cách dựng máy cờ ở <a href="https://github.com/ngoquynhmai91/cotuong" style="color:var(--gold)">github.com/ngoquynhmai91/cotuong</a>.</p>
   </div>
 </footer>
 
-<script src="engine.js?v=10"></script>
-<script src="app.js?v=16"></script>
+<script src="engine.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
