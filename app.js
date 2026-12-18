@@ -203,10 +203,12 @@ async function initEngine() {
 }
 
 /* ---------- trạng thái ---------- */
-const newPlay = () => ({ b: X.parse(X.START), turn: 'r', stack: [], moves: [], uci: [], last: null, msg: ['', '<p>Bạn cầm quân <b>Đỏ</b> và đi trước. Bấm vào một quân để xem nó đi được những ô nào.</p>'] });
+const newPlay = (me = 'r') => ({ b: X.parse(X.START), turn: 'r', me, stack: [], moves: [], uci: [], last: null,
+  msg: ['', me === 'r' ? '<p>Bạn cầm quân <b>Đỏ</b> và đi trước. Bấm vào một quân để xem nó đi được những ô nào.</p>'
+    : '<p>Bạn cầm quân <b>Đen</b> và đi sau, máy cầm Đỏ đi trước. Bàn cờ đã xoay để quân của bạn ở phía dưới.</p>'] });
 const newAna = () => ({ b: X.parse(X.START), turn: 'r', stack: [], moves: [], uci: [], last: null });
 const S = {
-  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '4',
+  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '4', side: 'r',
   play: newPlay(), ana: newAna(),
   pieces: { k: 'R', b: X.place(LESSON.R.pos), last: null },
   open: { k: 0, step: 0 },
@@ -233,7 +235,13 @@ const lastMove = () => {
   if (S.mode === 'open') { const o = OPEN[S.open.k]; return S.open.step ? [sq(...o.m[S.open.step - 1][0]), sq(...o.m[S.open.step - 1][1])] : null; }
   return S[S.mode].last;
 };
-const moverSide = () => S.mode === 'ana' ? S.ana.turn : 'r';
+// Bên người chơi cầm trong chế độ "Chơi với máy" ('r' Đỏ / 'b' Đen) và bên của máy
+const ME = () => S.play.me || 'r', AI = () => X.opp(ME());
+const SIDE = s => s === 'r' ? 'Đỏ' : 'Đen';
+const moverSide = () => S.mode === 'ana' ? S.ana.turn : S.mode === 'play' ? ME() : 'r';
+// Xoay bàn cờ khi người chơi cầm Đen
+const FLIP = () => S.mode === 'play' && ME() === 'b';
+const toRed = (v, me) => me === 'r' ? v : (v == null ? v : -v);
 
 const HANMODE = () => S.lab === 'han';
 // Ký hiệu ngắn (danh sách nước) và dài (kèm cách đọc) theo kiểu chữ đang chọn
@@ -269,8 +277,10 @@ function pvLine(b, pv, side, n = 10) {
 const isLegal = (b, side, m) => !!m && X.legal(b, side).some(x => x[0] === m[0] && x[1] === m[1]);
 
 /* ---------- vẽ bàn cờ ---------- */
-const XY = i => [50 + (i % 9) * 100, 50 + ((i / 9) | 0) * 100];
+let gridFlip = false;
+const XY = i => { if (FLIP()) i = 89 - i; return [50 + (i % 9) * 100, 50 + ((i / 9) | 0) * 100]; };
 function drawGrid() {
+  gridFlip = FLIP();
   const L = (x1, y1, x2, y2, w = 3) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#5e3b17" stroke-width="${w}" stroke-linecap="round"/>`;
   let s = `<rect x="30" y="30" width="840" height="940" fill="none" stroke="#5e3b17" stroke-width="6" rx="4"/>`;
   for (let r = 0; r < 10; r++) s += L(50, 50 + r * 100, 850, 50 + r * 100);
@@ -293,10 +303,10 @@ function drawGrid() {
   const han = S.lab === 'han', CN = '九八七六五四三二一';
   const T = (x, t) => `<text x="${x}" y="${han ? 520 : 514}" text-anchor="middle" font-size="${han ? 58 : 46}" font-weight="800" fill="#5e3b17" opacity=".75" letter-spacing="${han ? 30 : 0}" font-family="${han ? 'Noto Serif SC,WenQuanYi Zen Hei,serif' : 'Be Vietnam Pro,sans-serif'}">${t}</text>`;
   s += han ? T(250, '楚河') + T(650, '漢界') : T(250, 'Sở hà') + T(650, 'Hán giới');
-  for (let c = 0; c < 9; c++) {
-    s += `<text x="${50 + c * 100}" y="-14" text-anchor="middle" font-size="28" font-weight="600" fill="#5e3b17" font-family="Be Vietnam Pro,sans-serif">${c + 1}</text>`;
-    s += `<text x="${50 + c * 100}" y="1034" text-anchor="middle" font-size="28" font-weight="800" fill="#9b1c16" font-family="${han ? 'Noto Serif SC,WenQuanYi Zen Hei,serif' : 'Be Vietnam Pro,sans-serif'}">${han ? CN[c] : 9 - c}</text>`;
-  }
+  // Số cột: Đen đánh số 1-9 từ phải sang theo hướng nhìn của Đen, Đỏ đánh số theo hướng của Đỏ
+  const blk = (c, y, w) => `<text x="${50 + (gridFlip ? 8 - c : c) * 100}" y="${y}" text-anchor="middle" font-size="28" font-weight="${w}" fill="#2a2420" font-family="Be Vietnam Pro,sans-serif">${c + 1}</text>`;
+  const red = (c, y) => `<text x="${50 + (gridFlip ? 8 - c : c) * 100}" y="${y}" text-anchor="middle" font-size="28" font-weight="800" fill="#9b1c16" font-family="${han ? 'Noto Serif SC,WenQuanYi Zen Hei,serif' : 'Be Vietnam Pro,sans-serif'}">${han ? CN[c] : 9 - c}</text>`;
+  for (let c = 0; c < 9; c++) s += gridFlip ? red(c, -14) + blk(c, 1034, 800) : blk(c, -14, 600) + red(c, 1034);
   $('grid').innerHTML = s;
 }
 
@@ -307,11 +317,12 @@ function selMoves(b) {
 }
 
 function drawPieces() {
+  if (FLIP() !== gridFlip) drawGrid();
   const b = cur(), lm = lastMove();
   let marks = '';
   if (lm) for (const i of lm) { const [x, y] = XY(i); marks += `<rect x="${x - 48}" y="${y - 48}" width="96" height="96" rx="12" fill="rgba(240,183,58,.35)" stroke="#b9801b" stroke-width="3"/>`; }
   const side = S.mode === 'play' ? S.play.turn : moverSide();
-  const threat = S.mode === 'play' && S.thr && S.play.turn === 'r';
+  const threat = S.mode === 'play' && S.thr && S.play.turn === ME();
   const checkK = (side === 'r' || side === 'b') && X.inCheck(b, side) ? b.indexOf(side === 'r' ? 'K' : 'k') : -1;
   const han = S.lab === 'han';
   let pcs = '';
@@ -325,7 +336,7 @@ function drawPieces() {
     let ring = '';
     if (i === sel) ring = `<circle r="50" fill="none" stroke="#f0b73a" stroke-width="7"/>`;
     else if (i === checkK) ring = `<circle r="50" fill="none" stroke="#e11d1d" stroke-width="7"/>`;
-    else if (threat && red && X.threatened(b, i, 'r')) ring = `<circle r="50" fill="none" stroke="#f97316" stroke-width="6" stroke-dasharray="14 8"/>`;
+    else if (threat && red === (ME() === 'r') && X.threatened(b, i, ME())) ring = `<circle r="50" fill="none" stroke="#f97316" stroke-width="6" stroke-dasharray="14 8"/>`;
     pcs += `<g class="pc" transform="translate(${x},${y + lift})"><circle cx="3" cy="${8 - lift}" r="44" fill="rgba(70,35,10,.35)"/><circle r="44" fill="url(#ivo)" stroke="${col}" stroke-width="3"/><circle r="36" fill="none" stroke="${col}" stroke-width="2.5"/><text y="${han ? 2 : 1}" dominant-baseline="central" text-anchor="middle" font-size="${fs}" font-weight="${han ? 900 : 800}" fill="${col}" font-family="${han ? 'Noto Serif SC,WenQuanYi Zen Hei,serif' : 'Be Vietnam Pro,sans-serif'}">${lab}</text>${ring}</g>`;
   }
   let over = '';
@@ -344,7 +355,7 @@ function drawPieces() {
   $('marks').innerHTML = marks; $('pcs').innerHTML = pcs; $('over').innerHTML = over;
 
   let t;
-  if (S.mode === 'play') t = S.play.turn === 'r' ? 'Lượt của bạn (Đỏ)' : S.play.turn === 'b' ? 'Máy (Đen) đang nghĩ…' : 'Ván cờ đã kết thúc';
+  if (S.mode === 'play') t = S.play.turn === ME() ? `Lượt của bạn (${SIDE(ME())})` : S.play.turn === AI() ? `Máy (${SIDE(AI())}) đang nghĩ…` : 'Ván cờ đã kết thúc';
   else if (S.mode === 'ana') t = S.ana.turn === 'r' ? 'Đỏ đi' : 'Đen đi';
   else if (S.mode === 'open') t = `Nước ${S.open.step}/${OPEN[S.open.k].m.length}`;
   else if (S.mode === 'puz') t = 'Đỏ đi trước';
@@ -381,11 +392,13 @@ function paneHTML() {
   if (S.mode === 'play') {
     const g = S.play;
     return `<div class="row">
-        <button class="b pri" data-a="hint" ${g.turn !== 'r' || busy ? 'disabled' : ''}>Gợi ý nước đi</button>
+        <button class="b pri" data-a="hint" ${g.turn !== ME() || busy ? 'disabled' : ''}>Gợi ý nước đi</button>
         <button class="b" data-a="undo" ${!g.stack.length || busy ? 'disabled' : ''}>Đi lại</button>
         <button class="b" data-a="new" ${busy ? 'disabled' : ''}>Ván mới</button>
         <button class="b" data-a="toana" ${busy || !g.uci.length ? 'disabled' : ''}>Phân tích ván này</button>
       </div>
+      <div class="row"><label for="side">Bạn cầm quân</label>
+        <select id="side"><option value="r" ${S.side !== 'b' ? 'selected' : ''}>Đỏ (đi trước)</option><option value="b" ${S.side === 'b' ? 'selected' : ''}>Đen (đi sau)</option></select></div>
       <div class="row"><label for="lvl">Sức mạnh của máy</label>
         <select id="lvl">${LEVELS.map(([v, n]) => `<option value="${v}" ${S.lvl === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <label class="chk"><input type="checkbox" id="thr" ${S.thr ? 'checked' : ''}> Báo quân đang bị dọa (vòng cam)</label>
@@ -448,7 +461,7 @@ function render() {
 const clampV = v => Math.max(-3000, Math.min(3000, v));
 function redTurnStart() {
   const g = S.play;
-  RT.preP = E.on && g.turn === 'r' && S.mode === 'play' ? search(g.uci, { ms: 3000 }) : null;
+  RT.preP = E.on && g.turn === ME() && S.mode === 'play' ? search(g.uci, { ms: 3000 }) : null;
 }
 async function getPre(b, uci) {
   if (E.on) {
@@ -457,12 +470,12 @@ async function getPre(b, uci) {
     const r = await RT.preP;
     RT.preP = null;
     const m = r && fromU(r.best);
-    if (m && isLegal(b, 'r', m)) return { cp: r.cp ?? 0, m, mate: r.mate };
+    if (m && isLegal(b, ME(), m)) return { cp: r.cp ?? 0, m, mate: r.mate };
   }
-  const j = await think({ b, side: 'r', uci }, { ms: 800 });
+  const j = await think({ b, side: ME(), uci }, { ms: 800 });
   const jm = j && fromU(j.best);
-  if (jm && isLegal(b, 'r', jm)) return { cp: j.cp, m: jm, mate: j.mate };
-  const r = X.best(b, 'r', 2);
+  if (jm && isLegal(b, ME(), jm)) return { cp: j.cp, m: jm, mate: j.mate };
+  const r = X.best(b, ME(), 2);
   return { cp: r.v, m: r.m, mate: r.v > 50000 ? 1 : null };
 }
 async function playMove(f, t) {
@@ -471,41 +484,44 @@ async function playMove(f, t) {
   const oldUci = g.uci.slice(), n = NM(b, f, t);
   g.stack.push(X.enc(b)); g.moves.push(n); g.uci.push(toU([f, t]));
   g.b = X.make(b, [f, t]); g.last = [f, t];
-  if (!X.legal(g.b, 'b').length) { stopAll(); g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
-  g.turn = 'b'; g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
+  if (!X.legal(g.b, AI()).length) { stopAll(); g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
+  g.turn = AI(); g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
   const pre = await getPre(b, oldUci);
   // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
   const L = lvl();
-  let post = null, redAfter;
-  post = await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.full ? L.ms : 700 });
-  redAfter = post && post.cp != null ? -post.cp : null;
-  if (redAfter == null) { const r = X.best(g.b, 'b', 1); redAfter = -r.v; }
-  const loss = clampV(pre.cp) - clampV(redAfter);
+  // myAfter: điểm thế cờ nhìn từ phía người chơi
+  let post = null, myAfter;
+  post = await think({ b: g.b, side: AI(), uci: g.uci }, { ms: L.full ? L.ms : 700 });
+  myAfter = post && post.cp != null ? -post.cp : null;
+  if (myAfter == null) { const r = X.best(g.b, AI(), 1); myAfter = -r.v; }
+  const loss = clampV(pre.cp) - clampV(myAfter);
   const better = pre.m && (pre.m[0] !== f || pre.m[1] !== t);
   const bm = better ? NML(b, ...pre.m) : '';
   let coach;
-  if (better && pre.mate > 0 && !(redAfter > 15000)) coach = ['bad', `<p>Bạn vừa bỏ lỡ đòn thắng: ${bm} dẫn tới chiếu hết sau ${pre.mate} nước.</p>`];
-  else if (better && loss >= 200) coach = ['bad', `<p><b>Nước ${n} là nước hớ.</b> Nước tốt hơn: ${bm}. ${X.reason(b, pre.m, 'r')}</p>`];
+  if (better && pre.mate > 0 && !(myAfter > 15000)) coach = ['bad', `<p>Bạn vừa bỏ lỡ đòn thắng: ${bm} dẫn tới chiếu hết sau ${pre.mate} nước.</p>`];
+  else if (better && loss >= 200) coach = ['bad', `<p><b>Nước ${n} là nước hớ.</b> Nước tốt hơn: ${bm}. ${X.reason(b, pre.m, ME())}</p>`];
   else if (better && loss >= 70) coach = ['hint', `<p>Nước ${n} chưa chính xác. Nước tốt hơn: ${bm}.</p>`];
   else coach = ['ok', `<p>Nước ${n}: tốt!</p>`];
-  coach.push(redAfter);
+  coach.push(myAfter);
+  if (S.play !== g) return;
   await aiMove(coach, L.full ? post : null);
 }
 async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  const r = ready && ready.best ? ready : await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.ms, lv: L });
+  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci }, { ms: L.ms, lv: L });
+  if (S.play !== g) return; // đã bắt đầu ván mới trong lúc máy nghĩ
   m = r && fromU(r.best);
-  if (!isLegal(g.b, 'b', m)) m = null;
-  if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, 'b', 1, 120) : X.best(g.b, 'b', Math.min(3, n))).m; }
+  if (!isLegal(g.b, AI(), m)) m = null;
+  if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, AI(), 1, 120) : X.best(g.b, AI(), Math.min(3, n))).m; }
   const nl = NML(g.b, ...m), n = NM(g.b, ...m), cap = g.b[m[1]];
-  g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = 'r'; busy = false;
+  g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = ME(); busy = false;
   let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.</p>`;
   let cls = coach ? coach[0] : '';
-  if (coach && coach[2] != null) txt += `<p class="small">Đánh giá: ${evalTxt(coach[2], coach[2] > 15000 ? 20000 - coach[2] : coach[2] < -15000 ? -(20000 + coach[2]) : null)}</p>`;
-  if (!X.legal(g.b, 'r').length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
-  else if (X.inCheck(g.b, 'r')) { txt += '<p><b>Bạn đang bị chiếu!</b></p>'; cls = 'bad'; }
+  if (coach && coach[2] != null) { const v = toRed(coach[2], ME()); txt += `<p class="small">Đánh giá: ${evalTxt(v, v > 15000 ? 20000 - v : v < -15000 ? -(20000 + v) : null)}</p>`; }
+  if (!X.legal(g.b, ME()).length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
+  else if (X.inCheck(g.b, ME())) { txt += '<p><b>Bạn đang bị chiếu!</b></p>'; cls = 'bad'; }
   g.msg = [cls, txt];
   render();
   redTurnStart();
@@ -514,16 +530,17 @@ async function showHint() {
   const g = S.play, b = g.b;
   busy = true; g.msg = ['hint', '<p>Máy đang phân tích…</p>']; render();
   let m = null, info = null;
-  const p = think({ b, side: 'r', uci: g.uci }, { ms: 2000 });
+  const me = ME();
+  const p = think({ b, side: me, uci: g.uci }, { ms: 2000 });
   if (E.on) RT.preP = p;
   info = await p;
   m = info && fromU(info.best);
-  if (!isLegal(b, 'r', m)) m = null;
+  if (!isLegal(b, me, m)) m = null;
   if (m && E.on) RT.preP = Promise.resolve(info);
-  if (!m) m = X.best(b, 'r', 3).m;
+  if (!m) m = X.best(b, me, 3).m;
   busy = false; hint = m; sel = null;
-  let txt = `<p>Gợi ý: ${NML(b, ...m)}.</p><p>${X.reason(b, m, 'r')}</p>`;
-  if (info && info.pv) txt += `<p class="small">${evalTxt(info.cp, info.mate)}. Diễn biến dự kiến:</p><p>${pvLine(b, info.pv, 'r')}</p>`;
+  let txt = `<p>Gợi ý: ${NML(b, ...m)}.</p><p>${X.reason(b, m, me)}</p>`;
+  if (info && info.pv) txt += `<p class="small">${evalTxt(toRed(info.cp, me), toRed(info.mate, me))}. Diễn biến dự kiến:</p><p>${pvLine(b, info.pv, me)}</p>`;
   g.msg = ['hint', txt];
   render();
 }
@@ -573,7 +590,7 @@ function puzMove(f, t) {
 /* ---------- thao tác ---------- */
 function tap(i) {
   if (busy || S.mode === 'open') return;
-  if (S.mode === 'play' && S.play.turn !== 'r') return;
+  if (S.mode === 'play' && S.play.turn !== ME()) return;
   if (S.mode === 'puz' && S.puz.done) return;
   const b = cur(), p = b[i], side = moverSide();
   if (sel != null && b[sel] && X.isRed(b[sel]) === (side === 'r')) {
@@ -589,6 +606,13 @@ function tap(i) {
   if (p && (X.isRed(p) === (side === 'r') || canView)) sel = sel === i ? null : i; else sel = null;
   render();
 }
+function newGame() {
+  stopAll(); busy = false;
+  S.play = newPlay(S.side === 'b' ? 'b' : 'r'); sel = null; hint = null;
+  render();
+  if (S.mode !== 'play') return;
+  if (S.play.turn === AI()) aiMove(null, null); else redTurnStart();
+}
 function setMode(m) {
   if (S.mode === m) return;
   if (S.mode === 'ana' || S.mode === 'play') stopAll();
@@ -596,31 +620,40 @@ function setMode(m) {
   S.mode = m; sel = null; hint = null;
   if (m === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
   if (m === 'ana') anaGo();
-  if (m === 'play') redTurnStart();
   render();
+  if (m === 'play') { if (S.play.turn === AI()) aiMove(null, null); else redTurnStart(); }
 }
 
 $('sv').addEventListener('click', e => {
   const sv = $('sv'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
   const q = pt.matrixTransform(sv.getScreenCTM().inverse());
   const c = Math.floor(q.x / 100), r = Math.floor(q.y / 100);
-  if (r >= 0 && r < 10 && c >= 0 && c < 9) tap(r * 9 + c);
+  if (r >= 0 && r < 10 && c >= 0 && c < 9) tap(FLIP() ? 89 - (r * 9 + c) : r * 9 + c);
 });
 $('tabs').addEventListener('click', e => { const m = e.target.closest('[data-mode]'); if (m && !busy) setMode(m.dataset.mode); });
 document.querySelector('.seg').addEventListener('click', e => { const m = e.target.closest('[data-lab]'); if (m) { S.lab = m.dataset.lab; drawGrid(); render(); if (S.mode === 'ana') anaPaint(); } });
 $('pane').addEventListener('change', e => {
   if (e.target.id === 'lvl') { S.lvl = e.target.value; save(); }
+  if (e.target.id === 'side') {
+    S.side = e.target.value;
+    const g = S.play;
+    if (g.me === S.side) { save(); return; }
+    // Ván chưa đi hoặc đã kết thúc: đổi bên ngay; đang chơi dở thì chờ bấm "Ván mới"
+    if (busy || (g.stack.length && g.turn !== 'over')) { g.msg = ['hint', `<p>Bấm <b>Ván mới</b> để bắt đầu ván cầm quân ${SIDE(S.side)}.</p>`]; render(); return; }
+    newGame();
+  }
   if (e.target.id === 'thr') { S.thr = e.target.checked; render(); }
 });
 $('pane').addEventListener('click', e => {
   const el = e.target.closest('button'); if (!el || el.disabled) return;
   const d = el.dataset, g = S.play, a = S.ana;
-  if (d.a === 'new') { stopAll(); S.play = newPlay(); sel = null; hint = null; redTurnStart(); }
+  if (d.a === 'new') return newGame();
   else if (d.a === 'undo') {
     if (!g.stack.length) return;
     stopAll();
-    const back = g.moves.length % 2 === 0 ? 2 : 1;
-    g.b = X.dec(g.stack.pop()); g.moves.splice(-back); g.uci.splice(-back); g.turn = 'r'; g.last = null; sel = null; hint = null;
+    // Lùi về trước nước gần nhất của người chơi (Đỏ đi các nước chẵn, Đen các nước lẻ)
+    const par = ME() === 'r' ? 0 : 1, n = g.moves.length, last = (n - 1) % 2 === par ? n - 1 : n - 2, back = n - last;
+    g.b = X.dec(g.stack.pop()); g.moves.splice(-back); g.uci.splice(-back); g.turn = ME(); g.last = null; sel = null; hint = null;
     g.msg = ['', '<p>Đã đi lại. Hãy thử một nước khác.</p>'];
     redTurnStart();
   }
@@ -682,12 +715,12 @@ async function boot() {
   } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
   const eng = initEngine();
   render();
-  if (S.play.turn === 'b') aiMove(null, null);
+  if (S.mode === 'play' && S.play.turn === AI()) aiMove(null, null);
   if (S.mode === 'ana') anaGo();
   if (await eng) {
     render();
     if (S.mode === 'ana') anaGo();
-    else if (S.mode === 'play' && S.play.turn === 'r' && !busy) redTurnStart();
+    else if (S.mode === 'play' && S.play.turn === ME() && !busy) redTurnStart();
   } else render();
 }
 
