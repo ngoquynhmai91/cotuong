@@ -58,14 +58,50 @@ const OPEN = [
         [[0, 7], [2, 6], 'Đen cũng ra đủ hai Mã. Thế cờ cân bằng.']] }
 ];
 const PUZ = [
-  { n: 'Mã hậu pháo', d: 'Mã đã đứng sẵn ngay trước Tướng đen. Hãy dùng Pháo để kết liễu.',
+  { k: 1, sol: ['b4e4'], n: 'Mã hậu pháo', d: 'Mã đã đứng sẵn ngay trước Tướng đen. Hãy dùng Pháo để kết liễu.',
     pos: [['K', 9, 3], ['k', 0, 4], ['N', 2, 4], ['C', 5, 1], ['p', 6, 0], ['p', 6, 8], ['p', 3, 2], ['p', 3, 6]] },
-  { n: 'Song xe', d: 'Một Xe đã khóa hàng thứ hai. Xe còn lại sẽ làm gì?',
+  { k: 1, sol: ['a4a9'], n: 'Song xe', d: 'Một Xe đã khóa hàng thứ hai. Xe còn lại sẽ làm gì?',
     pos: [['K', 9, 3], ['k', 0, 4], ['R', 1, 8], ['R', 5, 0], ['p', 6, 2], ['p', 3, 4]] },
-  { n: 'Lộ mặt tướng', d: 'Tướng đỏ đang khóa cột giữa. Hãy tận dụng điều đó.',
+  { k: 1, sol: ['i5i9'], n: 'Lộ mặt tướng', d: 'Tướng đỏ đang khóa cột giữa. Hãy tận dụng điều đó.',
     pos: [['K', 9, 4], ['k', 0, 3], ['R', 4, 8], ['P', 2, 3], ['p', 6, 6]] },
-  { n: 'Pháo trùng', d: 'Hai Sĩ đen tự chặn đường thoát của Tướng. Một Pháo đã ở cột giữa.',
-    pos: [['K', 9, 3], ['k', 0, 4], ['a', 0, 3], ['a', 0, 5], ['C', 4, 4], ['C', 7, 1], ['p', 3, 0]] }
+  { k: 1, sol: ['b2e2'], n: 'Pháo trùng', d: 'Hai Sĩ đen tự chặn đường thoát của Tướng. Một Pháo đã ở cột giữa.',
+    pos: [['K', 9, 3], ['k', 0, 4], ['a', 0, 3], ['a', 0, 5], ['C', 4, 4], ['C', 7, 1], ['p', 3, 0]] },
+  { k: 1, f: '9/2N1ak3/4Pa3/9/9/2Pp2B1p/8P/4BA3/5C3/3AK4', sol: 'f2e1'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: 'C3ka3/4a4/2N1b4/3R4p/2b1p1P2/9/P1r1P4/9/4K4/3c1A3', sol: 'd6d9'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '2C1ka3/4a4/2n1b4/p2R2N2/8p/6Pc1/Pr7/8B/3KC4/5A3', sol: 'd6d9'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '3a1k3/4a4/b3R4/p7p/4C4/Pc3CP2/4P3P/9/9/2BAKcB2', sol: 'e7f7'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '4R4/3k4r/5a2n/p3p4/2p3P1p/2P5P/Pr6R/3C5/4A4/3AK1B2', sol: 'i3d3'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '2bakab2/8n/1C7/2R1C4/p1P3p2/4p4/P5PrP/3A5/4A4/c3KNB2', sol: 'b7e7'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '3k1ab2/6N2/n3baC2/p6Rp/9/2p6/Pr6P/3CB2R1/3cA4/2BAK4', sol: 'h6d6'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 1, f: '2bak3C/4a1r2/n1c1b4/5R1P1/pc3R3/3pp2p1/P5rn1/N1C1B1N2/4A4/4KAB2', sol: 'f6f9'.split(' '), d: 'Thế cờ thực chiến.' },
+  { k: 2, f: '3k1N3/9/3a1N3/3P4c/2P6/2P6/4P4/4B4/4A4/4KAB2', sol: 'd6d7 i6d6 d7d8'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '3k5/4P4/4NP3/p8/9/P1p2nB2/9/4p4/2nCA4/4K4', sol: 'e7d5 e2d2 d5c7'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: 'C4a3/5k3/3a5/5N3/1P6p/9/5R3/4B4/c3A4/2BAK4', sol: 'a9a4 f8f7 f6d5'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '1C2kab2/2P1a4/br7/9/9/6B2/1n7/9/3R5/3AKAB2', sol: 'c8c9 b7b9 d1d9'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '4ka3/3na4/P2N5/8p/9/2R6/4P3P/9/3C5/3AKABr1', sol: 'd1e1 h0h4 c4c9'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '2bR5/1C2k4/2P6/4NrN2/2c2P3/9/4P4/4B4/4A4/2BAK4', sol: 'e6d8 e8e7 d9e9'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '3n1k2C/4a4/9/p1P1p4/7R1/6C1p/P8/4N3B/4A4/1rBAK4', sol: 'h5h8 d9f8 h8h9'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: 'r1b1ka3/7r1/4ba3/1N4R2/9/1CP1p2p1/6C2/3RB4/4A4/c3KAB2', sol: 'b4e4 e7g5 g3e3'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '2n1kab2/2R2P3/3Rb4/1r2p4/2P5p/9/P1r1P3P/4B3B/4A4/4KA3', sol: 'f8f9 e9f9 d7d9'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 2, f: '2ba1kr2/2N1a4/7cb/p6R1/2pn1C3/3r2p2/P7P/3AB4/9/3RKAB2', sol: 'h6f6 h7f7 f6f7'.split(' '), d: 'Thế cờ thực chiến. Phải tính 3 nước (2 nước Đỏ, 1 nước Đen).' },
+  { k: 3, f: '3k5/5R3/4P1n1b/9/8P/9/4C4/1p2B4/4A4/2BA1K3', sol: 'f8f6 g7f9 e7e8 f9d8 f6f9'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '3k5/6N2/1rRab1P2/9/2b6/2P3B2/9/9/4A4/2BK1A3', sol: 'c7b7 d9d8 b7d7 d8e8 d7d8'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '1C1ark3/3P5/N4a3/6R2/9/8P/9/7p1/4A4/2B1KA3', sol: 'd8e8 f7e8 g6f6 e8f7 f6f7'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '3ak4/4a4/1c5R1/4P4/6N2/1r7/P8/4BA3/5C3/2B1KA3', sol: 'h7h9 e8f9 g5f7 e9e8 h9h8'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '5k3/4a4/1P3a2b/9/4C2N1/2Bn1N3/c7p/B2A1A3/9/3K5', sol: 'h5g7 f9f8 f4e6 d4e6 e5f5'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '2ck5/4P4/9/9/2P6/5p2R/P3c3P/4B4/4A2r1/2BAK1R2', sol: 'i4i9 h1h9 i9h9 c9h9 g0g9'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '2Nk1abC1/4a4/9/1np6/8C/p1B3P2/2P1R1c2/9/4K4/5AB2', sol: 'e3d3 d9e9 c9d7 e9d9 i5d5'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: 'r1bakabC1/1R3R3/4c4/p1p3p2/5r2p/2PN2P2/P3P3P/9/4A4/2B1KAB2', sol: 'd4f5 d9e8 b8e8 e9d9 f8f9'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 3, f: '3ak4/1R2a2R1/b3b1n2/p2Npr2p/9/P3P3P/4N1p2/n1C6/1cC6/2BAKAB2', sol: 'c2c9 e7c9 d6c8 e9f9 c1c9'.split(' '), d: 'Thế cờ thực chiến. Cần tính kỹ các cách đỡ của Đen.' },
+  { k: 4, f: '2ba5/9/b2ak4/6P2/p2c5/7R1/9/9/3K5/2B2A3', sol: 'h4e4 e7f7 d1e1 f7f8 e4f4 d5f5 f4f5'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 4, f: '5k3/3P5/9/R8/6b2/P1N1P4/9/r1c6/3KA4/5p3', sol: 'd8e8 a2a1 d1d2 a1d1 d2d1 c2a2 a6f6'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 4, f: '3k1a3/4a4/8b/pC2p4/2R6/P3C4/9/Bc7/4A4/4KAB2', sol: 'c5d5 d9e9 e0d0 b2d2 d5d2 e6e5 d2d9'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 4, f: '5ab2/4k4/9/9/2r6/R4NPp1/2r5P/4C1N1B/4A4/3CKA3', sol: 'f4e6 c5e5 e6g7 e8f8 a4f4 e5f5 f4f5'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 4, f: '1c3R3/C2k5/b8/p2Np4/6P2/8P/P1n6/5A3/6n2/2BA1K3', sol: 'f9b9 c3d1 f2e1 d1b2 d6c8 d8d7 b9d9'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 5, f: '3k2b2/4aP3/4P4/9/r7p/4CR3/9/2p6/4K4/5A3', sol: 'f8e8 a5a1 e1e0 a1a0 e0e1 a0e0 e1e0 g9e7 f4f9'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 5, f: '6b2/3ka4/2N6/2P3N1p/9/3C5/4P3P/4BA1c1/4K4/5A3', sol: 'c6d6 e8d7 d6d7 d8e8 d7e7 e8e9 e7e8 e9f9 g6h8'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 5, f: '2b2k3/4a4/5a2b/4CR3/4C1P2/1c7/2N5P/2r1B3B/4A4/3AK2c1', sol: 'e5f5 b4b0 e2c0 c9e7 f6h6 f9e9 h6h9 i7g9 h9g9'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' },
+  { k: 6, f: '2bR2R2/4k4/2P4cr/p3n2C1/4pr1Pp/9/c3P3P/4B3N/4A4/2BAK4', sol: 'd9e9 e8d8 c7c8 d8d7 e9e6 a3d3 g9g7 f5f7 g7f7 c9e7 f7e7'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' }
 ];
 // [giá trị, tên, mức máy dự phòng, thời gian nghĩ (ms), độ sâu (0 = không giới hạn), số phương án, biên độ chọn (điểm)]
 const LEVELS = [['1', 'Mới học', 0, 300, 1, 6, 250], ['2', 'Trung bình', 5, 500, 3, 4, 120], ['3', 'Khá', 11, 800, 6, 2, 30],
@@ -209,6 +245,10 @@ const startOf = g => X.parse((g && g.fen) || X.START);
 const t0Of = g => (g && g.t0) || 'r';
 const BASE = g => g && g.fen ? `position fen ${g.fen} ${g.t0 === 'b' ? 'b' : 'w'} - - 0 1` : 'position startpos';
 const toFen = b => { const rows = []; for (let r = 0; r < 10; r++) { let t = '', e = 0; for (let c = 0; c < 9; c++) { const p = b[r * 9 + c]; if (p) { if (e) t += e; e = 0; t += p; } else e++; } if (e) t += e; rows.push(t); } return rows.join('/'); };
+// Bài tập: f = thế cờ (Đỏ đi trước), k = số nước chiếu hết, sol = lời giải (đã kiểm tra bằng Pikafish)
+for (const P of PUZ) if (!P.f) P.f = toFen(X.place(P.pos));
+const PUZG = Z => ({ fen: Z.f, t0: 'r' });
+const newPuz = (k, solved = {}) => ({ k, b: X.parse(PUZ[k].f), uci: [], left: PUZ[k].k || 1, last: null, done: false, msg: null, solved });
 const playIntro = (me, opp, fen) => opp === 'human'
   ? '<p><b>Hai người chơi trên một máy.</b> Đến lượt bên nào thì bên đó bấm quân để đi. Có thể bấm "Gợi ý nước đi" cho bên đang đi.</p>'
   : fen ? `<p>Chơi tiếp từ thế cờ đã xếp. Bạn cầm quân <b>${me === 'r' ? 'Đỏ' : 'Đen'}</b>.</p>`
@@ -222,7 +262,7 @@ const S = {
   setup: { b: X.parse(X.START), turn: 'r', pick: 'R', last: null, msg: null },
   pieces: { k: 'R', b: X.place(LESSON.R.pos), last: null },
   open: { k: 0, step: 0 },
-  puz: { k: 0, b: X.place(PUZ[0].pos), last: null, done: false, msg: null, solved: {} }
+  puz: null
 };
 let sel = null, hint = null, busy = false;
 const RT = { preP: null, ana: null, anaT: 0 };
@@ -239,6 +279,7 @@ try {
 if (S.labV !== 2) { S.lab = 'han'; S.labV = 2; }
 // Bộ "Đi lại" lưu bàn cờ trước mỗi nước (bản cũ chỉ lưu trước nước của người chơi): dựng lại cho chắc
 try { let b = startOf(S.play); S.play.stack = S.play.uci.map(u => { const e = X.enc(b); b = X.make(b, fromU(u)); return e; }); } catch (e) { S.play = newPlay(); }
+if (!S.puz || !Array.isArray(S.puz.uci) || !PUZ[S.puz.k]) S.puz = newPuz(S.puz && PUZ[S.puz.k] ? S.puz.k : 0, (S.puz && S.puz.solved) || {});
 const save = () => { try { localStorage.setItem('cotuong-v3', JSON.stringify(S)); } catch (e) {} };
 
 const openBoard = () => { let b = X.parse(X.START); const o = OPEN[S.open.k]; for (let i = 0; i < S.open.step; i++) b = X.make(b, [sq(...o.m[i][0]), sq(...o.m[i][1])]); return b; };
@@ -324,6 +365,19 @@ function drawGrid() {
   $('grid').innerHTML = s;
 }
 
+function overInfo() {
+  let b, stm;
+  if (S.mode === 'play') { const g = S.play; if (g.turn !== 'over') return null; b = g.b; stm = sideAt(g, g.moves.length); }
+  else if (S.mode === 'ana') { b = S.ana.b; stm = S.ana.turn; }
+  else if (S.mode === 'puz') { if (!S.puz.done) return null; b = S.puz.b; stm = 'b'; }
+  else return null;
+  if (X.legal(b, stm).length) return null;
+  const win = X.opp(stm), mate = X.inCheck(b, stm);
+  let who = `${SIDE(win)} thắng`;
+  if (S.mode === 'play' && !HUMAN()) who = win === ME() ? `Bạn thắng! (${SIDE(win)})` : `Máy thắng (${SIDE(win)})`;
+  if (S.mode === 'puz') who = 'Bạn đã giải xong bài!';
+  return { k: b.indexOf(stm === 'r' ? 'K' : 'k'), title: mate ? 'CHIẾU HẾT!' : 'HẾT NƯỚC ĐI!', who };
+}
 function selMoves(b) {
   if (sel == null || !b[sel]) return [];
   const side = X.isRed(b[sel]) ? 'r' : 'b';
@@ -366,6 +420,13 @@ function drawPieces() {
     const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), k = (d - 40) / d;
     over += `<line x1="${x1}" y1="${y1}" x2="${x1 + dx * k}" y2="${y1 + dy * k}" stroke="#167a46" stroke-width="16" stroke-linecap="round" opacity=".85" marker-end="url(#arr)"/>`;
   }
+  // Ván đã kết thúc: đánh dấu Tướng bị hạ và hiện bảng thông báo giữa bàn cờ
+  const ov = overInfo();
+  if (ov) {
+    const [kx, ky] = XY(ov.k), F = 'Be Vietnam Pro,sans-serif';
+    over += `<circle cx="${kx}" cy="${ky}" r="52" fill="none" stroke="#e11d1d" stroke-width="9"/><path d="M${kx - 30} ${ky - 30}L${kx + 30} ${ky + 30}M${kx + 30} ${ky - 30}L${kx - 30} ${ky + 30}" stroke="#e11d1d" stroke-width="9" stroke-linecap="round" opacity=".8"/>`;
+    over += `<g class="banner"><rect x="80" y="400" width="740" height="200" rx="26" fill="rgba(40,12,8,.88)" stroke="#f0b73a" stroke-width="6"/><text x="450" y="492" text-anchor="middle" font-size="86" font-weight="900" fill="#f0b73a" font-family="${F}">${ov.title}</text><text x="450" y="562" text-anchor="middle" font-size="46" font-weight="700" fill="#fff3dd" font-family="${F}">${ov.who}</text></g>`;
+  }
   $('marks').innerHTML = marks; $('pcs').innerHTML = pcs; $('over').innerHTML = over;
 
   let t;
@@ -373,7 +434,7 @@ function drawPieces() {
   else if (S.mode === 'setup') t = `Xếp quân · ${SIDE(S.setup.turn)} đi tiếp`;
   else if (S.mode === 'ana') t = S.ana.turn === 'r' ? 'Đỏ đi' : 'Đen đi';
   else if (S.mode === 'open') t = `Nước ${S.open.step}/${OPEN[S.open.k].m.length}`;
-  else if (S.mode === 'puz') t = 'Đỏ đi trước';
+  else if (S.mode === 'puz') t = S.puz.done ? 'Đã giải xong' : `Đỏ đi · còn ${S.puz.left} nước để chiếu hết`;
   else t = 'Bấm vào quân đỏ để đi thử';
   $('turn').textContent = t;
   $('labVi').classList.toggle('on', !han); $('labHan').classList.toggle('on', han);
@@ -460,13 +521,20 @@ function paneHTML() {
       ${msgBox(st ? ['hint', `<p><b>${st % 2 ? 'Đỏ' : 'Đen'} ${names[st - 1]}</b>. ${o.m[st - 1][2]}</p>`] : ['', '<p>Bấm "Nước sau" để xem từng nước, kèm lời giải thích.</p>'])}
       ${st === o.m.length ? '<div class="row"><button class="b" data-a="opana">Phân tích tiếp thế cờ này</button></div>' : ''}`;
   }
-  const P = PUZ[S.puz.k];
+  const Z = PUZ[S.puz.k], P = S.puz;
+  const LV = [[1, 'Dễ: chiếu hết 1 nước'], [2, 'Vừa: chiếu hết 2 nước'], [3, 'Khó: chiếu hết 3 nước'], [4, 'Rất khó: 4 nước trở lên']];
+  const grp = LV.map(([k, t]) => {
+    const items = PUZ.map((x, i) => [x, i]).filter(([x]) => Math.min(4, x.k || 1) === k);
+    return items.length ? `<h3>${t}</h3><div class="plist">${items.map(([x, i]) => `<button data-puz="${i}" class="${P.k === i ? 'on' : ''}">${P.solved[i] ? '✓ ' : ''}${i + 1}</button>`).join('')}</div>` : '';
+  }).join('');
+  const done = Object.keys(P.solved).length;
   return `<h2>Bài tập chiếu hết</h2>
-    <div class="list">${PUZ.map((x, i) => `<button data-puz="${i}" class="${S.puz.k === i ? 'on' : ''}">${S.puz.solved[i] ? '✓ ' : ''}Bài ${i + 1}: ${x.n}</button>`).join('')}</div>
-    <p><b>Đỏ đi trước, chiếu hết trong 1 nước.</b> ${P.d}</p>
-    ${msgBox(S.puz.msg)}
-    <div class="row"><button class="b" data-a="psol">Xem lời giải</button><button class="b" data-a="preset">Làm lại</button></div>
-    ${selInfo(b)}`;
+    <p class="small">Đã giải ${done}/${PUZ.length} bài. Đỏ đi trước; Đen do máy cầm sẽ đỡ bằng nước tốt nhất.</p>
+    <div class="msg hint"><p><b>Bài ${P.k + 1}${Z.n ? ': ' + Z.n : ''}.</b> Đỏ đi trước, chiếu hết trong ${Z.k || 1} nước.</p>${Z.d ? `<p class="small">${Z.d}</p>` : ''}</div>
+    ${msgBox(P.msg)}
+    <div class="row"><button class="b pri" data-a="phint" ${P.done || busy ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="psol" ${busy ? 'disabled' : ''}>Xem lời giải</button><button class="b" data-a="preset" ${busy ? 'disabled' : ''}>Làm lại</button><button class="b" data-a="pnext" ${busy ? 'disabled' : ''}>Bài tiếp →</button></div>
+    ${selInfo(b)}
+    ${grp}`;
 }
 function render() {
   drawPieces();
@@ -610,13 +678,59 @@ function anaLoad(uciList, src) {
 }
 
 /* ---------- bài tập ---------- */
-function puzMove(f, t) {
-  const P = S.puz, b = P.b, nb = X.make(b, [f, t]), n = NM(b, f, t);
-  P.b = nb; P.last = [f, t]; sel = null; hint = null;
-  if (!X.legal(nb, 'b').length) { P.done = true; P.solved[P.k] = 1; P.msg = ['ok', `<p><b>Chính xác!</b> ${n} là nước chiếu hết. Tướng đen không còn đường thoát.</p>`]; render(); return; }
-  P.msg = ['bad', `<p>${n}: ${X.inCheck(nb, 'b') ? 'có chiếu, nhưng Tướng đen vẫn thoát được.' : 'nước này chưa chiếu Tướng.'} Thử lại nhé!</p>`];
-  busy = true; render();
-  setTimeout(() => { P.b = X.place(PUZ[P.k].pos); P.last = null; busy = false; render(); }, 1500);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function puzMove(f, t) {
+  const P = S.puz, Z = PUZ[P.k], b = P.b, prevLast = P.last, u = toU([f, t]), nb = X.make(b, [f, t]), n = NML(b, f, t);
+  sel = null; hint = null;
+  P.b = nb; P.last = [f, t]; P.uci.push(u);
+  const wrong = txt => {
+    P.msg = ['bad', `<p>${txt} Thử lại nhé!</p>`]; busy = true; render();
+    setTimeout(() => { if (S.puz !== P) return; P.b = b; P.uci.pop(); P.last = prevLast; busy = false; render(); }, 1600);
+  };
+  if (!X.legal(nb, 'b').length) {
+    P.done = true; P.solved[P.k] = 1;
+    P.msg = ['ok', `<p><b>Chính xác! ${n} chiếu hết.</b> Tướng đen không còn đường thoát.</p><p>Bấm "Bài tiếp" để làm bài sau.</p>`];
+    return render();
+  }
+  if (P.left <= 1) return wrong(`${n}: ${X.inCheck(nb, 'b') ? 'có chiếu, nhưng Tướng đen vẫn thoát được.' : 'nước này chưa chiếu hết.'}`);
+  busy = true; P.msg = ['', `<p>${n}. Máy (Đen) đang tìm cách đỡ…</p>`]; render();
+  const ply = P.uci.length - 1;
+  let reply = null;
+  const onSol = Z.sol && P.uci.every((x, i) => x === Z.sol[i]);
+  if (onSol && Z.sol[ply + 1]) { reply = Z.sol[ply + 1]; await sleep(700); }
+  else {
+    // Nước khác lời giải: nhờ máy kiểm tra xem vẫn chiếu hết kịp không
+    const r = await think({ b: nb, side: 'b', uci: P.uci, g: PUZG(Z) }, { ms: E.on ? 1500 : 4000 });
+    if (S.puz !== P) return;
+    busy = false;
+    if (r && r.best && r.mate != null && r.mate < 0 && -r.mate <= P.left - 1) reply = r.best;
+    else return wrong(`${n}: chưa dẫn tới chiếu hết trong ${P.left} nước.`);
+  }
+  if (S.puz !== P) return;
+  const m = fromU(reply);
+  busy = false;
+  if (!m || !isLegal(nb, 'b', m)) return wrong(`${n}: chưa đúng.`);
+  const rn = NML(nb, ...m);
+  P.b = X.make(nb, m); P.last = m; P.uci.push(reply); P.left -= 1;
+  P.msg = ['ok', `<p><b>Đúng!</b> ${n}.</p><p>Đen đỡ: ${rn}.${X.inCheck(P.b, 'r') ? ' <b>Đen chiếu lại!</b>' : ''}</p><p>Còn <b>${P.left}</b> nước nữa để chiếu hết.</p>`];
+  render();
+}
+async function puzHint() {
+  const P = S.puz, Z = PUZ[P.k], ply = P.uci.length;
+  let m = null;
+  if (Z.sol && P.uci.every((x, i) => x === Z.sol[i]) && Z.sol[ply]) m = fromU(Z.sol[ply]);
+  else {
+    busy = true; P.msg = ['', '<p>Máy đang tìm nước tốt nhất…</p>']; render();
+    const r = await think({ b: P.b, side: 'r', uci: P.uci, g: PUZG(Z) }, { ms: E.on ? 1500 : 4000 });
+    busy = false;
+    m = r && fromU(r.best);
+    if (!isLegal(P.b, 'r', m)) m = null;
+  }
+  if (!m) { P.msg = ['hint', '<p>Chưa tìm được gợi ý, hãy bấm "Làm lại".</p>']; return render(); }
+  // Lần đầu chỉ chỉ ra quân cần đi; bấm lần nữa mới hiện cả nước đi
+  if (sel === m[0] && !hint) { hint = m; P.msg = ['hint', `<p>Nước nên đi: ${NML(P.b, ...m)}.</p>`]; }
+  else { sel = m[0]; hint = null; P.msg = ['hint', `<p>Gợi ý: hãy đi quân <b>${PN(P.b[m[0]])}</b> đang được chọn. Bấm "Gợi ý" lần nữa để xem cả nước đi.</p>`]; }
+  render();
 }
 
 /* ---------- xếp quân ---------- */
@@ -704,7 +818,7 @@ function tap(i) {
   if (S.mode === 'setup') return setupTap(i);
   if (busy || S.mode === 'open') return;
   if (S.mode === 'play' && S.play.turn !== ME()) return;
-  if (S.mode === 'puz' && S.puz.done) return;
+  if (S.mode === 'puz' && (S.puz.done || busy)) return;
   const b = cur(), p = b[i], side = moverSide();
   if (sel != null && b[sel] && X.isRed(b[sel]) === (side === 'r')) {
     const m = selMoves(b).find(x => x[1] === i);
@@ -813,12 +927,15 @@ $('pane').addEventListener('click', e => {
   else if (d.a === 'oprev') S.open.step = Math.max(0, S.open.step - 1);
   else if (d.a === 'onext') S.open.step = Math.min(OPEN[S.open.k].m.length, S.open.step + 1);
   else if (d.step) S.open.step = +d.step;
-  else if (d.puz) { S.puz = { k: +d.puz, b: X.place(PUZ[+d.puz].pos), last: null, done: false, msg: null, solved: S.puz.solved }; sel = null; hint = null; }
-  else if (d.a === 'preset') { Object.assign(S.puz, { b: X.place(PUZ[S.puz.k].pos), last: null, done: false, msg: null }); sel = null; hint = null; }
+  else if (d.puz) { stopAll(); S.puz = newPuz(+d.puz, S.puz.solved); sel = null; hint = null; }
+  else if (d.a === 'pnext') { stopAll(); S.puz = newPuz((S.puz.k + 1) % PUZ.length, S.puz.solved); sel = null; hint = null; }
+  else if (d.a === 'preset') { stopAll(); S.puz = newPuz(S.puz.k, S.puz.solved); sel = null; hint = null; }
+  else if (d.a === 'phint') return void puzHint();
   else if (d.a === 'psol') {
-    const b = X.place(PUZ[S.puz.k].pos), r = X.best(b, 'r', 2);
-    Object.assign(S.puz, { b, last: null, done: false, msg: ['hint', `<p>Lời giải: ${NML(b, ...r.m)}. Hãy tự đi thử nước này trên bàn cờ.</p>`] });
-    hint = r.m; sel = null;
+    stopAll();
+    const Z = PUZ[S.puz.k], P = S.puz = newPuz(S.puz.k, S.puz.solved);
+    if (Z.sol) { const m = fromU(Z.sol[0]); hint = m; P.msg = ['hint', `<p>Lời giải (Đỏ đi trước):</p><p>${pvLine(P.b, Z.sol, 'r', 20)}</p><p class="small">Mũi tên là nước đầu tiên. Hãy tự đi lại trên bàn cờ.</p>`]; }
+    sel = null;
   }
   render();
 });

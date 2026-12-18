@@ -61,6 +61,11 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 .moves b{color:var(--ink);font-weight:600}
 .pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-bottom:14px}
 .pieces button,.list button{min-height:48px;border-radius:12px;border:2px solid rgba(125,26,23,.2);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:6px 10px;text-align:left}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-bottom:6px}
+.plist button{min-height:44px;border-radius:10px;border:2px solid rgba(125,26,23,.2);background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.plist button.on{border-color:var(--red);background:rgba(179,34,27,.12)}
+.banner{transform-origin:450px 500px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .pal .pk{width:52px;height:52px;border-radius:50%;border:3px solid rgba(125,26,23,.25);background:#fdf3df;font:inherit;font-family:Noto Serif SC,WenQuanYi Zen Hei,serif;font-size:24px;font-weight:900;cursor:pointer;padding:0}
 .pal .pk.on{border-color:var(--gold,#f0b73a);box-shadow:0 0 0 3px #f0b73a}
@@ -188,6 +193,6 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 </footer>
 
 <script src="engine.js?v=10"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
