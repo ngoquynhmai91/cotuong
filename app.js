@@ -57,6 +57,37 @@ const OPEN = [
         [[9, 7], [7, 6], 'Đỏ ra nốt Mã còn lại.'],
         [[0, 7], [2, 6], 'Đen cũng ra đủ hai Mã. Thế cờ cân bằng.']] }
 ];
+// Cờ thế (tàn cuộc): n tên, g mục tiêu (win/draw), f thế cờ, Đỏ đi trước. Đã kiểm tra bằng Pikafish.
+const STUDY = [
+  { n: 'Xe thắng Sĩ Tượng toàn', g: 'win', f: '4ka3/4a4/8b/9/6b2/4R4/9/9/9/3K5' },
+  { n: 'Xe thắng Sĩ Tượng toàn', g: 'win', f: '2bk1ab2/9/5a3/9/9/9/6R2/5K3/9/9' },
+  { n: 'Xe Tốt thắng Xe', g: 'win', f: '5k3/9/3P3r1/9/2R6/9/9/9/9/3K5' },
+  { n: 'Xe Tốt thắng Xe', g: 'win', f: '9/9/4k4/3P5/2r6/9/3R5/9/9/3K5' },
+  { n: 'Xe Mã thắng Xe Sĩ', g: 'win', f: '1N1k5/4r4/5a3/4R4/9/9/9/9/4K4/9' },
+  { n: 'Xe Mã thắng Xe Sĩ', g: 'win', f: '3a5/1r7/4k4/9/9/9/7R1/3K4N/9/9' },
+  { n: 'Xe Pháo thắng Xe Sĩ', g: 'win', f: '3r1a3/9/3k5/9/9/9/3C5/9/R2K5/9' },
+  { n: 'Xe Pháo thắng Xe Sĩ', g: 'win', f: '1R3a3/7r1/4k4/9/9/9/3C5/9/3K5/9' },
+  { n: 'Mã Pháo thắng Sĩ Tượng toàn', g: 'win', f: '5a3/3k5/5a3/9/2b2Cb2/9/1N7/9/4K4/9' },
+  { n: 'Mã Pháo thắng Sĩ Tượng toàn', g: 'win', f: '2b6/4a4/4ka3/1C7/2b6/9/4N4/9/4K4/9' },
+  { n: 'Pháo Tốt Sĩ thắng Sĩ', g: 'win', f: '3k5/4a4/3C5/9/9/9/2P6/3K5/9/3A5' },
+  { n: 'Pháo Tốt Sĩ thắng Sĩ', g: 'win', f: '1P7/4kC3/5a3/9/9/9/9/9/4A4/5K3' },
+  { n: 'Mã Tốt thắng Sĩ Tượng', g: 'win', f: '5k3/4a4/b2N5/9/4P4/9/9/4K4/9/9' },
+  { n: 'Mã Tốt thắng Sĩ Tượng', g: 'win', f: '6b2/5k3/3a4P/9/9/4N4/9/9/3K5/9' },
+  { n: 'Song Tốt thắng Sĩ Tượng', g: 'win', f: '4k4/4a4/4bP2P/9/9/9/9/3K5/9/9' },
+  { n: 'Song Tốt thắng Sĩ Tượng', g: 'win', f: '6b2/4k4/2Pa3P1/9/9/9/9/9/5K3/9' },
+  { n: 'Sĩ Tượng toàn và Xe chống Xe Tốt', g: 'draw', f: '9/9/5k3/9/9/7r1/2p6/B4A3/5K3/R4AB2' },
+  { n: 'Sĩ Tượng toàn và Xe chống Xe Tốt', g: 'draw', f: '6r2/4k4/2R6/p8/9/2B6/9/3K5/4A4/2BA5' },
+  { n: 'Xe Sĩ Tượng chống Xe Pháo', g: 'draw', f: '9/4k4/9/8r/9/9/2c6/5A2B/3K5/R8' },
+  { n: 'Xe Sĩ Tượng chống Xe Pháo', g: 'draw', f: '6R2/9/4k4/9/7r1/6B2/9/1c1K5/4A4/9' },
+  { n: 'Xe chống Xe Tốt', g: 'draw', f: '5k3/9/9/7r1/9/9/5p3/9/9/3K1R3' },
+  { n: 'Xe chống Xe Tốt', g: 'draw', f: '9/9/3k5/9/2p6/R8/9/5K3/9/7r1' },
+  { n: 'Pháo Sĩ Tượng toàn chống Xe', g: 'draw', f: '9/4r4/3k5/9/9/9/9/3A4B/3K5/1CB2A3' },
+  { n: 'Pháo Sĩ Tượng toàn chống Xe', g: 'draw', f: '9/4k4/9/9/9/6B2/9/5K3/8r/2BA1A1C1' },
+  { n: 'Sĩ Tượng toàn chống Mã Tốt', g: 'draw', f: '9/9/5k3/6p2/9/9/9/3AB4/4A3n/3K2B2' },
+  { n: 'Sĩ Tượng toàn chống Mã Tốt', g: 'draw', f: '5k3/9/9/9/9/2B3B2/9/1n3A2p/5K3/5A3' },
+  { n: 'Mã Sĩ Tượng toàn chống Xe', g: 'draw', f: '9/4k4/9/9/9/6B2/9/N2A5/5K3/4rAB2' },
+  { n: 'Mã Sĩ Tượng toàn chống Xe', g: 'draw', f: '9/5k3/9/9/9/r1B1N4/9/3A5/4A4/3K2B2' }
+];
 const PUZ = [
   { k: 1, sol: ['b4e4'], n: 'Mã hậu pháo', d: 'Mã đã đứng sẵn ngay trước Tướng đen. Hãy dùng Pháo để kết liễu.',
     pos: [['K', 9, 3], ['k', 0, 4], ['N', 2, 4], ['C', 5, 1], ['p', 6, 0], ['p', 6, 8], ['p', 3, 2], ['p', 3, 6]] },
@@ -257,15 +288,16 @@ const playIntro = (me, opp, fen) => opp === 'human'
 const newPlay = (me = 'r', opp = 'ai', fen = null, t0 = 'r') => ({ b: X.parse(fen || X.START), turn: t0, me, opp, fen, t0, stack: [], moves: [], uci: [], last: null, msg: ['', playIntro(me, opp, fen)] });
 const newAna = (fen = null, t0 = 'r') => ({ b: X.parse(fen || X.START), turn: t0, fen, t0, stack: [], moves: [], uci: [], last: null });
 const S = {
-  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '4', side: 'r', opp: 'ai',
+  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '4', side: 'r', opp: 'ai', tc: 'off',
   play: newPlay(), ana: newAna(),
   setup: { b: X.parse(X.START), turn: 'r', pick: 'R', last: null, msg: null },
+  study: null, stSolved: {},
   pieces: { k: 'R', b: X.place(LESSON.R.pos), last: null },
   open: { k: 0, step: 0 },
   puz: null
 };
 let sel = null, hint = null, busy = false;
-const RT = { preP: null, ana: null, anaT: 0 };
+const RT = { preP: null, ana: null, anaT: 0, stPre: null };
 
 try {
   let d = JSON.parse(localStorage.getItem('cotuong-v3') || 'null');
@@ -280,11 +312,13 @@ if (S.labV !== 2) { S.lab = 'han'; S.labV = 2; }
 // Bộ "Đi lại" lưu bàn cờ trước mỗi nước (bản cũ chỉ lưu trước nước của người chơi): dựng lại cho chắc
 try { let b = startOf(S.play); S.play.stack = S.play.uci.map(u => { const e = X.enc(b); b = X.make(b, fromU(u)); return e; }); } catch (e) { S.play = newPlay(); }
 if (!S.puz || !Array.isArray(S.puz.uci) || !PUZ[S.puz.k]) S.puz = newPuz(S.puz && PUZ[S.puz.k] ? S.puz.k : 0, (S.puz && S.puz.solved) || {});
+if (S.play.clk && S.play.clk.run) { S.play.clk.paused = S.play.clk.run; S.play.clk.run = null; }
 const save = () => { try { localStorage.setItem('cotuong-v3', JSON.stringify(S)); } catch (e) {} };
 
 const openBoard = () => { let b = X.parse(X.START); const o = OPEN[S.open.k]; for (let i = 0; i < S.open.step; i++) b = X.make(b, [sq(...o.m[i][0]), sq(...o.m[i][1])]); return b; };
-const cur = () => ({ play: S.play.b, ana: S.ana.b, pieces: S.pieces.b, open: null, puz: S.puz.b, setup: S.setup.b })[S.mode] || openBoard();
+const cur = () => S.mode === 'study' ? (S.study ? S.study.b : X.parse(X.START)) : ({ play: S.play.b, ana: S.ana.b, pieces: S.pieces.b, open: null, puz: S.puz.b, setup: S.setup.b })[S.mode] || openBoard();
 const lastMove = () => {
+  if (S.mode === 'study') return S.study ? S.study.last : null;
   if (S.mode === 'open') { const o = OPEN[S.open.k]; return S.open.step ? [sq(...o.m[S.open.step - 1][0]), sq(...o.m[S.open.step - 1][1])] : null; }
   return S[S.mode].last;
 };
@@ -293,9 +327,9 @@ const lastMove = () => {
 const HUMAN = () => S.play.opp === 'human';
 const ME = () => HUMAN() ? (S.play.turn === 'b' ? 'b' : 'r') : (S.play.me || 'r'), AI = () => X.opp(ME());
 const SIDE = s => s === 'r' ? 'Đỏ' : 'Đen';
-const moverSide = () => S.mode === 'ana' ? S.ana.turn : S.mode === 'play' ? ME() : S.mode === 'setup' ? S.setup.turn : 'r';
+const moverSide = () => S.mode === 'ana' ? S.ana.turn : S.mode === 'play' ? ME() : S.mode === 'setup' ? S.setup.turn : S.mode === 'study' && S.study ? S.study.me : 'r';
 // Xoay bàn cờ khi người chơi cầm Đen
-const FLIP = () => S.mode === 'play' && !HUMAN() && ME() === 'b';
+const FLIP = () => (S.mode === 'play' && !HUMAN() && ME() === 'b') || (S.mode === 'study' && S.study && S.study.me === 'b');
 const toRed = (v, me) => me === 'r' ? v : (v == null ? v : -v);
 
 const HANMODE = () => S.lab === 'han';
@@ -367,9 +401,14 @@ function drawGrid() {
 
 function overInfo() {
   let b, stm;
-  if (S.mode === 'play') { const g = S.play; if (g.turn !== 'over') return null; b = g.b; stm = sideAt(g, g.moves.length); }
+  if (S.mode === 'play') {
+    const g = S.play; if (g.turn !== 'over') return null;
+    if (g.clk && g.clk.flag) { const w = X.opp(g.clk.flag); return { k: -1, title: 'HẾT GIỜ!', who: HUMAN() ? `${SIDE(w)} thắng` : w === ME() ? 'Bạn thắng!' : 'Máy thắng' }; }
+    b = g.b; stm = sideAt(g, g.moves.length);
+  }
   else if (S.mode === 'ana') { b = S.ana.b; stm = S.ana.turn; }
   else if (S.mode === 'puz') { if (!S.puz.done) return null; b = S.puz.b; stm = 'b'; }
+  else if (S.mode === 'study') { const d = S.study && S.study.done; return d ? { k: d.k == null ? -1 : d.k, title: d.title, who: d.who } : null; }
   else return null;
   if (X.legal(b, stm).length) return null;
   const win = X.opp(stm), mate = X.inCheck(b, stm);
@@ -423,8 +462,8 @@ function drawPieces() {
   // Ván đã kết thúc: đánh dấu Tướng bị hạ và hiện bảng thông báo giữa bàn cờ
   const ov = overInfo();
   if (ov) {
-    const [kx, ky] = XY(ov.k), F = 'Be Vietnam Pro,sans-serif';
-    over += `<circle cx="${kx}" cy="${ky}" r="52" fill="none" stroke="#e11d1d" stroke-width="9"/><path d="M${kx - 30} ${ky - 30}L${kx + 30} ${ky + 30}M${kx + 30} ${ky - 30}L${kx - 30} ${ky + 30}" stroke="#e11d1d" stroke-width="9" stroke-linecap="round" opacity=".8"/>`;
+    const [kx, ky] = XY(Math.max(0, ov.k)), F = 'Be Vietnam Pro,sans-serif';
+    if (ov.k >= 0) over += `<circle cx="${kx}" cy="${ky}" r="52" fill="none" stroke="#e11d1d" stroke-width="9"/><path d="M${kx - 30} ${ky - 30}L${kx + 30} ${ky + 30}M${kx + 30} ${ky - 30}L${kx - 30} ${ky + 30}" stroke="#e11d1d" stroke-width="9" stroke-linecap="round" opacity=".8"/>`;
     over += `<g class="banner"><rect x="80" y="400" width="740" height="200" rx="26" fill="rgba(40,12,8,.88)" stroke="#f0b73a" stroke-width="6"/><text x="450" y="492" text-anchor="middle" font-size="86" font-weight="900" fill="#f0b73a" font-family="${F}">${ov.title}</text><text x="450" y="562" text-anchor="middle" font-size="46" font-weight="700" fill="#fff3dd" font-family="${F}">${ov.who}</text></g>`;
   }
   $('marks').innerHTML = marks; $('pcs').innerHTML = pcs; $('over').innerHTML = over;
@@ -432,6 +471,7 @@ function drawPieces() {
   let t;
   if (S.mode === 'play') t = S.play.turn === 'over' ? 'Ván cờ đã kết thúc' : HUMAN() ? `${SIDE(S.play.turn)} đi` : S.play.turn === ME() ? `Lượt của bạn (${SIDE(ME())})` : `Máy (${SIDE(AI())}) đang nghĩ…`;
   else if (S.mode === 'setup') t = `Xếp quân · ${SIDE(S.setup.turn)} đi tiếp`;
+  else if (S.mode === 'study') t = !S.study ? 'Chọn một thế cờ để luyện' : S.study.done ? 'Đã kết thúc' : S.study.turn === S.study.me ? `Lượt của bạn (${SIDE(S.study.me)})` : 'Máy đang đáp…';
   else if (S.mode === 'ana') t = S.ana.turn === 'r' ? 'Đỏ đi' : 'Đen đi';
   else if (S.mode === 'open') t = `Nước ${S.open.step}/${OPEN[S.open.k].m.length}`;
   else if (S.mode === 'puz') t = S.puz.done ? 'Đã giải xong' : `Đỏ đi · còn ${S.puz.left} nước để chiếu hết`;
@@ -479,11 +519,14 @@ function paneHTML() {
         <select id="side"><option value="r" ${S.side !== 'b' ? 'selected' : ''}>Đỏ (đi trước)</option><option value="b" ${S.side === 'b' ? 'selected' : ''}>Đen (đi sau)</option></select></div>
       <div class="row"><label for="lvl">Sức mạnh của máy</label>
         <select id="lvl">${LEVELS.map(([v, n]) => `<option value="${v}" ${S.lvl === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`}
+      <div class="row"><label for="tc">Tính giờ</label>
+        <select id="tc">${Object.entries(TC).map(([k, v]) => `<option value="${k}" ${S.tc === k ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></div>
       <label class="chk"><input type="checkbox" id="thr" ${S.thr ? 'checked' : ''}> Báo quân đang bị dọa (vòng cam)</label>
       ${msgBox(g.msg)}${selInfo(b)}
       ${g.moves.length ? `<h3>Các nước đã đi</h3><div class="moves">${moveList(listFromUci(g.uci, g))}</div>` : ''}${engineNote()}`;
   }
   if (S.mode === 'setup') return setupHTML();
+  if (S.mode === 'study') return studyHTML();
   if (S.mode === 'ana') {
     const a = S.ana;
     return `<h2>Bàn phân tích</h2>
@@ -537,11 +580,66 @@ function paneHTML() {
     ${grp}`;
 }
 function render() {
-  drawPieces();
+  drawPieces(); drawClocks();
   $('pane').innerHTML = paneHTML();
   for (const bt of $('tabs').children) bt.classList.toggle('on', bt.dataset.mode === S.mode);
   save();
 }
+
+/* ---------- đồng hồ ---------- */
+// Thể thức tính giờ (Fischer: cộng thêm giây sau mỗi nước). Tiêu chuẩn và cờ nhanh theo giải vô địch thế giới của WXF.
+const TC = {
+  off: [0, 0, 'Không tính giờ'],
+  wxf: [60 * 60e3, 30e3, 'Tiêu chuẩn WXF: 60 phút + 30 giây/nước'],
+  rapid: [10 * 60e3, 5e3, 'Cờ nhanh WXF: 10 phút + 5 giây/nước'],
+  r15: [15 * 60e3, 10e3, 'Cờ nhanh: 15 phút + 10 giây/nước'],
+  b5: [5 * 60e3, 3e3, 'Cờ chớp: 5 phút + 3 giây/nước'],
+  b3: [3 * 60e3, 2e3, 'Cờ chớp: 3 phút + 2 giây/nước']
+};
+const newClock = k => { const t = TC[k]; return t && t[0] ? { r: t[0], b: t[0], inc: t[1], run: null, at: 0, flag: null, paused: null } : null; };
+const clkLeft = (c, s) => c[s] - (c.run === s ? Date.now() - c.at : 0);
+function clkPress(g, mover) { // mover vừa đi xong: dừng giờ của mình, cộng giây thưởng, bấm giờ bên kia
+  const c = g.clk; if (!c || c.flag) return;
+  if (c.run === mover) c[mover] = clkLeft(c, mover);
+  c[mover] += c.inc; c.paused = null;
+  c.run = g.turn === 'over' ? null : X.opp(mover); c.at = Date.now();
+}
+function clkPause(g) { const c = g && g.clk; if (c && c.run) { c[c.run] = clkLeft(c, c.run); c.paused = c.run; c.run = null; } }
+function clkResume(g) { const c = g && g.clk; if (c && c.paused && !c.flag && g.turn !== 'over') { c.run = c.paused; c.paused = null; c.at = Date.now(); } }
+const fmtClk = ms => { ms = Math.max(0, ms); if (ms < 10e3) return (ms / 1e3).toFixed(1); const t = Math.ceil(ms / 1e3), h = (t / 3600) | 0, m = ((t % 3600) / 60) | 0, x = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+function drawClocks() {
+  const g = S.play, c = g.clk, show = S.mode === 'play' && c;
+  for (const id of ['clkTop', 'clkBot']) { const el = $(id); if (el) el.style.display = show ? '' : 'none'; }
+  if (!show) return;
+  const bot = FLIP() ? 'b' : 'r', top = X.opp(bot);
+  const put = (id, side) => {
+    const el = $(id), left = clkLeft(c, side), on = c.run === side || (c.paused === side);
+    el.className = 'clk' + (on ? ' on' : '') + (left < 30e3 ? ' low' : '') + (c.flag === side ? ' flag' : '');
+    el.innerHTML = `<span>${HUMAN() ? SIDE(side) : side === ME() ? 'Bạn (' + SIDE(side) + ')' : 'Máy (' + SIDE(side) + ')'}</span><b>${fmtClk(left)}</b>`;
+  };
+  put('clkTop', top); put('clkBot', bot);
+}
+function flagFall(side) {
+  const g = S.play, c = g.clk;
+  c[side] = 0; c.flag = side; c.run = null;
+  stopAll(); busy = false; RT.preP = null; sel = null; hint = null;
+  g.turn = 'over';
+  const win = X.opp(side);
+  g.msg = HUMAN() ? ['ok', `<p><b>${SIDE(side)} hết giờ. ${SIDE(win)} thắng ván này.</b></p>`]
+    : side === ME() ? ['bad', '<p><b>Bạn đã hết giờ, thua ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>'] : ['ok', '<p><b>Máy hết giờ. Bạn thắng!</b></p>'];
+  render();
+}
+setInterval(() => {
+  const g = S.play, c = g && g.clk;
+  if (!c) return;
+  if (S.mode !== 'play') { clkPause(g); return; }
+  if (g.turn === 'over' && c.run) { clkPause(g); c.paused = null; }
+  if (c.run && clkLeft(c, c.run) <= 0) return flagFall(c.run);
+  drawClocks();
+}, 200);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clkPause(S.play); else if (S.mode === 'play') clkResume(S.play); });
+// Thời gian máy được nghĩ khi có đồng hồ: không vượt quá phần thời gian còn lại
+const aiMs = L => { const c = S.play.clk; if (!c) return L.ms; return Math.max(300, Math.min(L.ms, clkLeft(c, AI()) / 25 + c.inc * 0.7)); };
 
 /* ---------- chơi với máy ---------- */
 const clampV = v => Math.max(-3000, Math.min(3000, v));
@@ -571,14 +669,16 @@ async function playMove(f, t) {
   const oldUci = g.uci.slice(), n = NM(b, f, t);
   g.stack.push(X.enc(b)); g.moves.push(n); g.uci.push(toU([f, t]));
   g.b = X.make(b, [f, t]); g.last = [f, t];
-  if (!X.legal(g.b, AI()).length) { stopAll(); g.turn = 'over'; busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
-  g.turn = AI(); g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
+  if (!X.legal(g.b, AI()).length) { stopAll(); g.turn = 'over'; clkPress(g, ME()); busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
+  g.turn = AI(); clkPress(g, ME()); g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
   const pre = await getPre(b, oldUci);
   // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
   const L = lvl();
   // myAfter: điểm thế cờ nhìn từ phía người chơi
   let post = null, myAfter;
-  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: L.full ? L.ms : 700 });
+  if (g.turn === 'over') return;
+  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: L.full ? aiMs(L) : 700 });
+  if (g.turn === 'over') return; // hết giờ trong lúc máy nghĩ
   myAfter = post && post.cp != null ? -post.cp : null;
   if (myAfter == null) { const r = X.best(g.b, AI(), 1); myAfter = -r.v; }
   const loss = clampV(pre.cp) - clampV(myAfter);
@@ -597,18 +697,19 @@ async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: L.ms, lv: L });
-  if (S.play !== g) return; // đã bắt đầu ván mới trong lúc máy nghĩ
+  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: aiMs(L), lv: L });
+  if (S.play !== g || g.turn === 'over') return; // ván mới hoặc hết giờ trong lúc máy nghĩ
   m = r && fromU(r.best);
   if (!isLegal(g.b, AI(), m)) m = null;
   if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, AI(), 1, 120) : X.best(g.b, AI(), Math.min(3, n))).m; }
   const nl = NML(g.b, ...m), n = NM(g.b, ...m), cap = g.b[m[1]];
   g.stack.push(X.enc(g.b));
   g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = ME(); busy = false;
+  clkPress(g, AI());
   let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.${r && r.depth && r.depth < 100 && L.full ? ` <span class="small">(tính trước ${r.depth} nước)</span>` : ''}</p>`;
   let cls = coach ? coach[0] : '';
   if (coach && coach[2] != null) { const v = toRed(coach[2], ME()); txt += `<p class="small">Đánh giá: ${evalTxt(v, v > 15000 ? 20000 - v : v < -15000 ? -(20000 + v) : null)}</p>`; }
-  if (!X.legal(g.b, ME()).length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
+  if (!X.legal(g.b, ME()).length) { g.turn = 'over'; clkPause(g); if (g.clk) g.clk.paused = null; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
   else if (X.inCheck(g.b, ME())) { txt += '<p><b>Bạn đang bị chiếu!</b></p>'; cls = 'bad'; }
   g.msg = [cls, txt];
   render();
@@ -621,8 +722,8 @@ function humanMove(f, t) {
   g.b = X.make(b, [f, t]); g.last = [f, t]; sel = null; hint = null;
   const o = X.opp(side);
   let txt = `<p>${SIDE(side)} đi ${n}.</p>`, cls = '';
-  if (!X.legal(g.b, o).length) { g.turn = 'over'; cls = 'ok'; txt += `<p><b>${X.inCheck(g.b, o) ? 'Chiếu hết!' : SIDE(o) + ' hết nước đi.'} ${SIDE(side)} thắng ván này.</b></p>`; }
-  else { g.turn = o; if (X.inCheck(g.b, o)) { cls = 'bad'; txt += `<p><b>${SIDE(o)} đang bị chiếu!</b></p>`; } txt += `<p class="small">Đến lượt ${SIDE(o)}.</p>`; }
+  if (!X.legal(g.b, o).length) { g.turn = 'over'; clkPress(g, side); cls = 'ok'; txt += `<p><b>${X.inCheck(g.b, o) ? 'Chiếu hết!' : SIDE(o) + ' hết nước đi.'} ${SIDE(side)} thắng ván này.</b></p>`; }
+  else { g.turn = o; clkPress(g, side); if (X.inCheck(g.b, o)) { cls = 'bad'; txt += `<p><b>${SIDE(o)} đang bị chiếu!</b></p>`; } txt += `<p class="small">Đến lượt ${SIDE(o)}.</p>`; }
   g.msg = [cls, txt];
   render();
 }
@@ -733,6 +834,114 @@ async function puzHint() {
   render();
 }
 
+/* ---------- cờ thế (luyện giải thế với máy hướng dẫn) ---------- */
+const newStudy = (fen, t0, name, goal, idx) => ({ idx, name, goal, fen, t0, me: t0, b: X.parse(fen), turn: t0, uci: [], stack: [], moves: [], last: null, msg: null, v0: null, done: null, rep: {} });
+const GOALTXT = { win: 'thắng (chiếu hết)', draw: 'giữ hòa', lose: 'cầm cự lâu nhất' };
+const evalMine = r => r ? (r.mate != null ? (r.mate > 0 ? 20000 - r.mate : -20000 - r.mate) : r.cp) : 0;
+function verdictTxt(r, me) {
+  if (!r) return '';
+  if (r.mate != null) return r.mate > 0 ? `${SIDE(me)} thắng: chiếu hết sau ${r.mate} nước` : `${SIDE(me)} thua: bị chiếu hết sau ${-r.mate} nước`;
+  const v = r.cp;
+  if (Math.abs(v) <= 60) return `Thế hòa (đánh giá ${evalTxt(toRed(v, me), null)})`;
+  return v > 0 ? `${SIDE(me)} ưu thế (${evalTxt(toRed(v, me), null)})` : `${SIDE(me)} bất lợi (${evalTxt(toRed(v, me), null)})`;
+}
+function studyPonder() {
+  const st = S.study;
+  RT.stPre = !st.done && st.turn === st.me && S.mode === 'study' ? think({ b: st.b, side: st.me, uci: st.uci, g: st }, { ms: E.on ? 2500 : 3000 }) : null;
+}
+async function studyStart() {
+  const st = S.study;
+  busy = true; st.msg = ['', '<p>Máy đang đánh giá thế cờ…</p>']; render();
+  const r = await think({ b: st.b, side: st.me, uci: [], g: st }, { ms: E.on ? 3000 : 4000 });
+  if (S.study !== st) return;
+  busy = false; st.v0 = r;
+  if (!st.goal) st.goal = r && r.mate != null ? (r.mate > 0 ? 'win' : 'lose') : r && r.cp > 250 ? 'win' : r && r.cp < -250 ? 'lose' : 'draw';
+  st.msg = ['hint', `<p><b>Máy đánh giá:</b> ${verdictTxt(r, st.me)}.</p><p>Mục tiêu của bạn (cầm ${SIDE(st.me)}): <b>${GOALTXT[st.goal]}</b>. Máy cầm ${SIDE(X.opp(st.me))} sẽ chống trả bằng nước tốt nhất.</p>`];
+  render(); RT.stPre = Promise.resolve(r);
+}
+function studyEnd(st, title, who, k) { st.done = { title, who, k }; st.turn = 'over'; RT.stPre = null; if (who.startsWith('Bạn đã') && st.idx != null) S.stSolved[st.idx] = 1; }
+// Hòa khi lặp lại thế cờ 3 lần hoặc cả hai bên không còn quân tấn công
+function drawCheck(st) {
+  const key = X.enc(st.b) + st.turn; st.rep[key] = (st.rep[key] || 0) + 1;
+  if (st.rep[key] >= 3) return 'lặp lại thế cờ 3 lần';
+  if (!st.b.some(p => p && 'RNCP'.includes(p.toUpperCase()))) return 'hai bên không còn quân tấn công';
+  return null;
+}
+async function studyMove(f, t) {
+  const st = S.study, b = st.b, me = st.me, op = X.opp(me), n = NML(b, f, t);
+  busy = true; sel = null; hint = null; render();
+  let pre = null;
+  if (RT.stPre) { if (E.on && E.job) send('stop'); pre = await RT.stPre; RT.stPre = null; }
+  if (S.study !== st) return;
+  st.stack.push(X.enc(b)); st.moves.push(NM(b, f, t)); st.uci.push(toU([f, t]));
+  st.b = X.make(b, [f, t]); st.last = [f, t]; st.turn = op;
+  if (!X.legal(st.b, op).length) {
+    const mate = X.inCheck(st.b, op);
+    studyEnd(st, mate ? 'CHIẾU HẾT!' : 'HẾT NƯỚC ĐI!', 'Bạn đã giải xong thế cờ!', st.b.indexOf(op === 'r' ? 'K' : 'k'));
+    st.msg = ['ok', `<p><b>${n}: ${mate ? 'chiếu hết' : 'đối phương hết nước đi'}! Bạn đã giải xong thế cờ.</b></p>`]; busy = false; return render();
+  }
+  const dr = drawCheck(st);
+  if (dr) { studyEnd(st, 'HÒA', st.goal === 'draw' ? 'Bạn đã giữ hòa thành công!' : 'Chưa thắng được'); st.msg = [st.goal === 'draw' ? 'ok' : 'bad', `<p><b>Hòa</b> do ${dr}.</p>`]; busy = false; return render(); }
+  st.msg = ['', `<p>${n}. Máy đang kiểm tra và tìm nước đáp…</p>`]; render();
+  const post = await think({ b: st.b, side: op, uci: st.uci, g: st }, { ms: E.on ? 1800 : 3000 });
+  if (S.study !== st) return;
+  const before = evalMine(pre), after = -evalMine(post);
+  let note = '', cls = 'ok';
+  const better = pre && pre.best && pre.best !== toU([f, t]) ? fromU(pre.best) : null;
+  const bm = better && isLegal(b, me, better) ? NML(b, ...better) : '';
+  if (st.goal === 'win') {
+    if (before > 15000 && after <= 15000) { cls = 'bad'; note = `<b>Nước này làm mất thắng.</b>${bm ? ' Nước đúng: ' + bm + '.' : ''} Bấm "Đi lại" để thử lại.`; }
+    else if (before > 15000) note = `Đúng hướng! Vẫn chiếu hết được sau ${20000 - after} nước.`;
+    else if (after < before - 150) { cls = 'hint'; note = `Nước này chưa tốt.${bm ? ' Nên đi: ' + bm + '.' : ''}`; }
+    else note = 'Nước đi tốt.';
+  } else if (st.goal === 'draw') {
+    if (before > -150 && after < -150) { cls = 'bad'; note = `<b>Nước này để thua.</b>${bm ? ' Nước giữ hòa: ' + bm + '.' : ''} Bấm "Đi lại" để thử lại.`; }
+    else note = 'Vẫn giữ được thế hòa.';
+  } else note = after < before - 150 && bm ? `Nước cầm cự tốt hơn: ${bm}.` : 'Cầm cự tốt.';
+  // Máy đi đáp
+  const m = post && fromU(post.best);
+  if (!m || !isLegal(st.b, op, m)) { busy = false; st.msg = [cls, `<p>${n}. ${note}</p>`]; render(); return; }
+  await sleep(450);
+  if (S.study !== st) return;
+  const rn = NML(st.b, ...m);
+  st.stack.push(X.enc(st.b)); st.moves.push(NM(st.b, ...m)); st.uci.push(post.best);
+  st.b = X.make(st.b, m); st.last = m; st.turn = me; busy = false;
+  let txt = `<p>${n}. ${note}</p><p>Máy đáp: ${rn}.${X.inCheck(st.b, me) ? ' <b>Bạn đang bị chiếu!</b>' : ''}</p>`;
+  if (!X.legal(st.b, me).length) { studyEnd(st, 'CHIẾU HẾT!', 'Máy thắng', st.b.indexOf(me === 'r' ? 'K' : 'k')); txt += '<p><b>Bạn bị chiếu hết.</b> Bấm "Đi lại" hoặc "Làm lại".</p>'; cls = 'bad'; }
+  else {
+    const d2 = drawCheck(st);
+    if (d2) { studyEnd(st, 'HÒA', st.goal === 'draw' ? 'Bạn đã giữ hòa thành công!' : 'Chưa thắng được'); txt += `<p><b>Hòa</b> do ${d2}.</p>`; cls = st.goal === 'draw' ? 'ok' : 'bad'; }
+    else if (st.goal === 'draw' && st.moves.length >= 40 && after > -150) { studyEnd(st, 'HÒA', 'Bạn đã giữ hòa thành công!'); txt += '<p><b>Bạn đã cầm hòa 20 nước, máy công nhận thế hòa.</b></p>'; cls = 'ok'; }
+  }
+  st.msg = [cls, txt];
+  render(); studyPonder();
+}
+async function studyHint(line) {
+  const st = S.study;
+  busy = true; st.msg = ['', '<p>Máy đang tìm nước tốt nhất…</p>']; render();
+  let r = RT.stPre ? await RT.stPre : null;
+  if (!r || !r.best) r = await think({ b: st.b, side: st.me, uci: st.uci, g: st }, { ms: 2000 });
+  if (S.study !== st) return;
+  busy = false; RT.stPre = Promise.resolve(r);
+  const m = r && fromU(r.best);
+  if (!m || !isLegal(st.b, st.me, m)) { st.msg = ['hint', '<p>Chưa tìm được gợi ý.</p>']; return render(); }
+  hint = m;
+  st.msg = ['hint', `<p>Nước tốt nhất: ${NML(st.b, ...m)}. ${verdictTxt(r, st.me)}.</p>${line && r.pv ? `<p class="small">Diễn biến dự kiến:</p><p>${pvLine(st.b, r.pv, st.me, 16)}</p>` : ''}`];
+  render();
+}
+function studyHTML() {
+  const st = S.study;
+  const grp = (goal, title) => `<h3>${title}</h3><div class="list">${STUDY.map((x, i) => [x, i]).filter(([x]) => x.g === goal).map(([x, i]) => `<button data-study="${i}" class="${st && st.idx === i ? 'on' : ''}">${S.stSolved[i] ? '✓ ' : ''}${i + 1}. ${x.n}</button>`).join('')}</div>`;
+  const head = st ? `<div class="msg hint"><p><b>${st.idx != null ? (st.idx + 1) + '. ' : ''}${st.name}</b></p><p class="small">Bạn cầm ${SIDE(st.me)}, đi trước. ${st.goal ? 'Mục tiêu: ' + GOALTXT[st.goal] + '.' : ''}</p></div>
+    ${msgBox(st.msg)}
+    <div class="row"><button class="b pri" data-a="sthint" ${busy || st.done ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="stline" ${busy || st.done ? 'disabled' : ''}>Diễn biến tốt nhất</button><button class="b" data-a="stundo" ${busy || !st.stack.length ? 'disabled' : ''}>Đi lại</button><button class="b" data-a="streset" ${busy ? 'disabled' : ''}>Làm lại</button></div>
+    ${st.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(listFromUci(st.uci, st))}</div>` : ''}` : '';
+  return `<h2>Cờ thế</h2>
+    <p class="small">Luyện giải thế cờ (tàn cuộc) với máy hướng dẫn: máy cho biết thế cờ thắng hay hòa, chống trả từng nước, báo ngay khi bạn đi hỏng và chỉ nước đúng. Muốn giải thế của riêng bạn: vào <b>Xếp quân</b>, xếp xong bấm <b>Luyện giải thế</b>.</p>
+    ${head}
+    ${grp('win', 'Thế thắng: hãy chiếu hết')}${grp('draw', 'Thế hòa: hãy giữ hòa')}`;
+}
+
 /* ---------- xếp quân ---------- */
 const LIMIT = { K: 1, A: 2, B: 2, N: 2, R: 2, C: 2, P: 5 };
 // Ô hợp lệ cho từng loại quân (Tướng, Sĩ trong cung; Tượng không qua sông; Tốt không lùi)
@@ -781,6 +990,7 @@ function setupAction(a) {
     const fen = toFen(U2.b), t0 = U2.turn;
     stopAll(); RT.preP = null; sel = null; hint = null;
     if (a === 'su-anal') { S.ana = newAna(fen, t0); return setMode('ana'); }
+    if (a === 'su-study') { S.study = newStudy(fen, t0, 'Thế cờ tự xếp', null, null); if (S.mode === 'study') return studyStart(); return setMode('study'); }
     const me = a === 'su-red' ? 'r' : a === 'su-black' ? 'b' : t0, opp = a === 'su-human' ? 'human' : 'ai';
     S.opp = opp; if (opp === 'ai') S.side = me;
     S.play = newPlay(me, opp, fen, t0);
@@ -810,6 +1020,7 @@ function setupHTML() {
       <button class="b" data-a="su-red">Chơi với máy, tôi cầm Đỏ</button>
       <button class="b" data-a="su-black">Chơi với máy, tôi cầm Đen</button>
       <button class="b" data-a="su-human">Hai người chơi tiếp</button>
+      <button class="b" data-a="su-study">Luyện giải thế (Cờ thế)</button>
     </div>`;
 }
 
@@ -818,18 +1029,20 @@ function tap(i) {
   if (S.mode === 'setup') return setupTap(i);
   if (busy || S.mode === 'open') return;
   if (S.mode === 'play' && S.play.turn !== ME()) return;
+  if (S.mode === 'study' && (!S.study || S.study.done || S.study.turn !== S.study.me)) return;
   if (S.mode === 'puz' && (S.puz.done || busy)) return;
   const b = cur(), p = b[i], side = moverSide();
   if (sel != null && b[sel] && X.isRed(b[sel]) === (side === 'r')) {
     const m = selMoves(b).find(x => x[1] === i);
     if (m) {
       if (S.mode === 'play') return void playMove(sel, i);
+      if (S.mode === 'study') return void studyMove(sel, i);
       if (S.mode === 'puz') return puzMove(sel, i);
       if (S.mode === 'ana') return anaMove(m);
       S.pieces.b = X.make(b, m); S.pieces.last = m; sel = i; return render();
     }
   }
-  const canView = S.mode === 'play' || S.mode === 'ana';
+  const canView = S.mode === 'play' || S.mode === 'ana' || S.mode === 'study';
   if (p && (X.isRed(p) === (side === 'r') || canView)) sel = sel === i ? null : i; else sel = null;
   render();
 }
@@ -845,6 +1058,7 @@ function undoBack(g) {
 function newGame() {
   stopAll(); busy = false; RT.preP = null;
   S.play = newPlay(S.side === 'b' ? 'b' : 'r', S.opp === 'human' ? 'human' : 'ai'); sel = null; hint = null;
+  S.play.clk = newClock(S.tc);
 
   render();
   if (S.mode !== 'play') return;
@@ -852,13 +1066,15 @@ function newGame() {
 }
 function setMode(m) {
   if (S.mode === m) return;
-  if (S.mode === 'ana' || S.mode === 'play') stopAll();
+  if (S.mode === 'ana' || S.mode === 'play' || S.mode === 'study') stopAll();
+  RT.stPre = null;
   RT.preP = null;
   S.mode = m; sel = null; hint = null;
   if (m === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
   if (m === 'ana') anaGo();
   render();
-  if (m === 'play') { if (S.play.turn === AI()) aiMove(null, null); else redTurnStart(); }
+  if (m === 'study' && S.study && !S.study.done && !busy) { if (!S.study.v0) studyStart(); else studyPonder(); }
+  if (m === 'play') { clkResume(S.play); if (S.play.turn === AI()) aiMove(null, null); else redTurnStart(); }
 }
 
 $('sv').addEventListener('click', e => {
@@ -871,6 +1087,12 @@ $('tabs').addEventListener('click', e => { const m = e.target.closest('[data-mod
 document.querySelector('.seg').addEventListener('click', e => { const m = e.target.closest('[data-lab]'); if (m) { S.lab = m.dataset.lab; drawGrid(); render(); if (S.mode === 'ana') anaPaint(); } });
 $('pane').addEventListener('change', e => {
   if (e.target.id === 'lvl') { S.lvl = e.target.value; save(); }
+  if (e.target.id === 'tc') {
+    S.tc = e.target.value;
+    const g = S.play;
+    if (!busy && (!g.moves.length || g.turn === 'over')) return newGame();
+    g.msg = ['hint', `<p>Bấm <b>Ván mới</b> để bắt đầu ván với thể thức: ${TC[S.tc][2]}.</p>`]; render(); return;
+  }
   if (e.target.id === 'stm') { S.setup.turn = e.target.value; S.setup.msg = null; render(); return; }
   if (e.target.id === 'opp') {
     S.opp = e.target.value;
@@ -906,6 +1128,7 @@ $('pane').addEventListener('click', e => {
     if (!back) return;
     const n = g.moves.length;
     g.b = X.dec(g.stack[n - back]); g.stack.splice(-back); g.moves.splice(-back); g.uci.splice(-back); g.turn = sideAt(g, n - back); g.last = null; sel = null; hint = null;
+    if (g.clk && !g.clk.flag) { clkPause(g); g.clk.paused = null; if (g.moves.length) { g.clk.run = g.turn; g.clk.at = Date.now(); } }
     g.msg = ['', '<p>Đã đi lại. Hãy thử một nước khác.</p>'];
     redTurnStart();
   }
@@ -919,6 +1142,19 @@ $('pane').addEventListener('click', e => {
   }
   else if (d.a === 'anareset') { S.ana = newAna(a.fen, t0Of(a)); sel = null; anaGo(); }
   else if (d.pick) S.setup.pick = d.pick;
+  else if (d.study) { stopAll(); const x = STUDY[+d.study]; S.study = newStudy(x.f, 'r', x.n, x.g, +d.study); sel = null; hint = null; render(); return void studyStart(); }
+  else if (d.a === 'sthint') return void studyHint(false);
+  else if (d.a === 'stline') return void studyHint(true);
+  else if (d.a === 'streset') { stopAll(); const o = S.study; S.study = newStudy(o.fen, o.t0, o.name, o.goal, o.idx); S.study.v0 = o.v0; sel = null; hint = null; S.study.msg = o.v0 ? ['hint', `<p>Làm lại từ đầu. ${verdictTxt(o.v0, o.me)}.</p>`] : null; render(); return void (o.v0 ? studyPonder() : studyStart()); }
+  else if (d.a === 'stundo') {
+    stopAll(); const st = S.study;
+    // lùi về trước nước gần nhất của người chơi
+    let back = 0; for (let i = st.moves.length - 1; i >= 0; i--) { if (sideAt(st, i) === st.me) { back = st.moves.length - i; break; } }
+    if (!back) return;
+    const n = st.moves.length; st.b = X.dec(st.stack[n - back]); st.stack.splice(-back); st.moves.splice(-back); st.uci.splice(-back);
+    st.turn = st.me; st.done = null; st.last = null; st.rep = {}; sel = null; hint = null; st.msg = ['', '<p>Đã đi lại. Hãy thử nước khác.</p>'];
+    render(); return void studyPonder();
+  }
   else if (d.a && d.a.startsWith('su-')) return setupAction(d.a);
   else if (d.piece) { S.pieces = { k: d.piece, b: X.place(LESSON[d.piece].pos), last: null }; sel = sq(...LESSON[d.piece].sel); }
   else if (d.a === 'reset') { S.pieces.b = X.place(LESSON[S.pieces.k].pos); S.pieces.last = null; sel = sq(...LESSON[S.pieces.k].sel); }
@@ -971,6 +1207,7 @@ async function boot() {
     } catch (e) {}
   } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
   const eng = initEngine();
+  if (S.mode === 'play') clkResume(S.play);
   render();
   if (S.mode === 'play' && S.play.turn === AI()) aiMove(null, null);
   if (S.mode === 'ana') anaGo();
