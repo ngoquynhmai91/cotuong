@@ -69,7 +69,7 @@ const PUZ = [
 ];
 // [giá trị, tên, mức máy dự phòng, thời gian nghĩ (ms), độ sâu (0 = không giới hạn), số phương án, biên độ chọn (điểm)]
 const LEVELS = [['1', 'Mới học', 0, 300, 1, 6, 250], ['2', 'Trung bình', 5, 500, 3, 4, 120], ['3', 'Khá', 11, 800, 6, 2, 30],
-  ['4', 'Mạnh', 20, 1500, 0, 1, 0], ['5', 'Rất mạnh', 20, 5000, 0, 1, 0]];
+  ['4', 'Mạnh (3 giây/nước)', 20, 3000, 0, 1, 0], ['5', 'Rất mạnh (8 giây/nước)', 20, 8000, 0, 1, 0], ['6', 'Tối đa (20 giây/nước)', 20, 20000, 0, 1, 0]];
 const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[3]; return { skill: l[2], ms: l[3], depth: l[4], mpv: l[5], win: l[6], full: !l[4] }; };
 
 /* ---------- máy cờ Pikafish ---------- */
@@ -191,10 +191,11 @@ async function initEngine() {
       preRun: [M => M.FS.writeFile('/pikafish.nnue', net)],
       print: onLine, printErr: () => {}
     }), timeout]);
-    const th = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    // Dùng gần hết nhân xử lý của máy: càng nhiều luồng, Pikafish tính càng sâu
+    const th = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
     send('uci');
-    send('setoption name Threads value ' + th);
-    send('setoption name Hash value 64');
+    send('setoption name Threads value ' + th); E.th = th;
+    send('setoption name Hash value 128');
     await Promise.race([new Promise(r => { E.ready = r; send('isready'); }), timeout]);
     try { E.sf.FS.unlink('/pikafish.nnue'); } catch (e) {}
     E.on = true; E.state = 'on';
@@ -372,7 +373,7 @@ function selInfo(b) {
   return `<p class="small"><b>${PN(p)} ${X.isRed(p) ? 'đỏ' : 'đen'}:</b> ${RULE[T]}${own ? '' : ' (Chấm đỏ là các ô quân này có thể đi tới.)'}</p>`;
 }
 const moveList = mv => { let s = ''; for (let i = 0; i < mv.length; i += 2) s += `<span>${i / 2 + 1}. <b>${mv[i]}</b> ${mv[i + 1] || ''}</span>`; return s; };
-const engineNoteText = () => E.state === 'on' ? 'Máy cờ: <b>Pikafish</b> (mạng nơ-ron NNUE), máy cờ tướng mã nguồn mở mạnh nhất.'
+const engineNoteText = () => E.state === 'on' ? `Máy cờ: <b>Pikafish</b> (mạng nơ-ron NNUE), máy cờ tướng mã nguồn mở mạnh nhất. Đang dùng ${E.th} luồng tính.`
   : E.state === 'loading' ? `Đang tải máy cờ Pikafish: ${Math.round(E.pct * NET_MB / 100)}/${NET_MB} MB (chỉ tải một lần). Trong lúc chờ, máy dự phòng sẽ chơi.`
   : E.state === 'starting' ? 'Đang khởi động Pikafish…'
   : 'Máy cờ: máy dự phòng chạy ngay trên thiết bị (nghĩ sâu khoảng 8 đến 11 nước). Mở ứng dụng từ địa chỉ GitHub Pages để dùng Pikafish mạnh hơn nhiều.';
@@ -461,7 +462,7 @@ function render() {
 const clampV = v => Math.max(-3000, Math.min(3000, v));
 function redTurnStart() {
   const g = S.play;
-  RT.preP = E.on && g.turn === ME() && S.mode === 'play' ? search(g.uci, { ms: 3000 }) : null;
+  RT.preP = E.on && g.turn === ME() && S.mode === 'play' ? search(g.uci, { ms: 60000 }) : null; // máy tính tiếp trong lúc bạn suy nghĩ
 }
 async function getPre(b, uci) {
   if (E.on) {
@@ -517,7 +518,7 @@ async function aiMove(coach, ready) {
   if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, AI(), 1, 120) : X.best(g.b, AI(), Math.min(3, n))).m; }
   const nl = NML(g.b, ...m), n = NM(g.b, ...m), cap = g.b[m[1]];
   g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = ME(); busy = false;
-  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.</p>`;
+  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.${r && r.depth && L.full ? ` <span class="small">(tính trước ${r.depth} nước)</span>` : ''}</p>`;
   let cls = coach ? coach[0] : '';
   if (coach && coach[2] != null) { const v = toRed(coach[2], ME()); txt += `<p class="small">Đánh giá: ${evalTxt(v, v > 15000 ? 20000 - v : v < -15000 ? -(20000 + v) : null)}</p>`; }
   if (!X.legal(g.b, ME()).length) { g.turn = 'over'; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
