@@ -1,6 +1,6 @@
 // Service worker: lưu ứng dụng để chơi khi không có mạng, và thêm header
 // COOP/COEP để máy cờ (WebAssembly nhiều luồng) chạy được trên GitHub Pages.
-const CACHE = 'cotuong-v11';
+const CACHE = 'cotuong-v12';
 // Máy cờ Pikafish (nặng ~50 MB) để ở kho riêng, không bị xóa khi ứng dụng cập nhật
 const ENGINE = 'cotuong-engine-1';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'ai-worker.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
@@ -43,7 +43,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const r = await fetch(req);
+      // Trang của ứng dụng: luôn hỏi máy chủ bản mới nhất (bỏ qua bộ nhớ tạm của trình duyệt)
+      const r = same ? await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : await fetch(req);
       if (r.ok && (same || r.type === 'cors')) cache.put(req, r.clone());
       return isolate(r);
     } catch (err) {
