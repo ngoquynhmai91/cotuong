@@ -67,44 +67,60 @@ const PUZ = [
   { n: 'Pháo trùng', d: 'Hai Sĩ đen tự chặn đường thoát của Tướng. Một Pháo đã ở cột giữa.',
     pos: [['K', 9, 3], ['k', 0, 4], ['a', 0, 3], ['a', 0, 5], ['C', 4, 4], ['C', 7, 1], ['p', 3, 0]] }
 ];
-// [giá trị, tên, Skill Level của máy, thời gian nghĩ (ms)]
-const LEVELS = [['1', 'Mới học', 0, 300], ['2', 'Trung bình', 5, 500], ['3', 'Khá', 11, 800], ['4', 'Mạnh', 20, 1500], ['5', 'Rất mạnh', 20, 4000]];
-const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[3]; return { skill: l[2], ms: l[3] }; };
+// [giá trị, tên, mức máy dự phòng, thời gian nghĩ (ms), độ sâu (0 = không giới hạn), số phương án, biên độ chọn (điểm)]
+const LEVELS = [['1', 'Mới học', 0, 300, 1, 6, 250], ['2', 'Trung bình', 5, 500, 3, 4, 120], ['3', 'Khá', 11, 800, 6, 2, 30],
+  ['4', 'Mạnh', 20, 1500, 0, 1, 0], ['5', 'Rất mạnh', 20, 5000, 0, 1, 0]];
+const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[3]; return { skill: l[2], ms: l[3], depth: l[4], mpv: l[5], win: l[6], full: !l[4] }; };
 
-/* ---------- máy cờ Fairy-Stockfish ---------- */
-const U = i => 'abcdefghi'[i % 9] + (10 - ((i / 9) | 0));
+/* ---------- máy cờ Pikafish ---------- */
+// Tọa độ UCI của Pikafish: cột a-i từ trái sang, hàng 0 (phía Đỏ) tới 9 (phía Đen)
+const U = i => 'abcdefghi'[i % 9] + (9 - ((i / 9) | 0));
 const toU = m => U(m[0]) + U(m[1]);
 const fromU = s => {
-  const x = /^([a-i])(\d+)([a-i])(\d+)/.exec(s || '');
+  const x = /^([a-i])(\d)([a-i])(\d)/.exec(s || '');
   if (!x) return null;
-  const f = (a, n) => (10 - +n) * 9 + a.charCodeAt(0) - 97;
+  const f = (a, n) => (9 - +n) * 9 + a.charCodeAt(0) - 97;
   return [f(x[1], x[2]), f(x[3], x[4])];
 };
-const E = { sf: null, on: false, job: null, q: [], state: 'loading' };
-const send = c => E.sf.postMessage(c);
+const NET_MB = 48;
+const E = { sf: null, on: false, job: null, q: [], state: 'loading', mpv: 1, pct: 0 };
+const send = c => E.sf.ccall('wasm_post', null, ['string'], [c]);
+const toCp = (t, n) => t === 'mate' ? (n > 0 ? 20000 - n : -20000 - n) : n;
 function onLine(l) {
+  if (l === 'readyok' && E.ready) { const r = E.ready; E.ready = null; r(); return; }
   const j = E.job;
   if (!j) return;
-  if (l.startsWith('info ') && l.includes(' pv ') && !/ multipv [2-9]/.test(l)) {
+  if (l.startsWith('info ') && l.includes(' pv ')) {
     const sc = / score (cp|mate) (-?\d+)/.exec(l);
     if (!sc) return;
-    const n = +sc[2], mate = sc[1] === 'mate' ? n : null;
-    j.info = { depth: +(/ depth (\d+)/.exec(l) || [0, 0])[1], cp: mate == null ? n : (n > 0 ? 20000 - n : -20000 - n), mate, pv: l.split(' pv ')[1].trim().split(/\s+/) };
+    const k = +(/ multipv (\d+)/.exec(l) || [0, 1])[1], n = +sc[2];
+    const pv = l.split(' pv ')[1].trim().split(/\s+/);
+    j.mp[k - 1] = { cp: toCp(sc[1], n), best: pv[0] };
+    if (k !== 1) return;
+    j.info = { depth: +(/ depth (\d+)/.exec(l) || [0, 0])[1], cp: toCp(sc[1], n), mate: sc[1] === 'mate' ? n : null, pv };
     if (j.onInfo) j.onInfo(j.info);
   } else if (l.startsWith('bestmove')) {
     E.job = null;
-    const best = l.split(/\s+/)[1];
-    j.res(Object.assign({}, j.info || {}, { best: best && best !== '(none)' ? best : null }));
+    let best = l.split(/\s+/)[1];
+    best = best && best !== '(none)' ? best : null;
+    const out = Object.assign({}, j.info || {}, { best });
+    // Mức yếu: chọn ngẫu nhiên trong các phương án không kém nước tốt nhất quá "win" điểm
+    if (best && j.win && j.mp.length > 1) {
+      const top = j.mp[0].cp, ok = j.mp.filter(x => x && x.best && x.cp >= top - j.win);
+      if (ok.length) { const c = ok[(Math.random() * ok.length) | 0]; out.best = c.best; out.cp = c.cp; out.pv = [c.best]; out.mate = null; }
+    }
+    j.res(out);
     pump();
   }
 }
 function pump() {
   if (E.job || !E.q.length) return;
   const j = E.q.shift();
-  E.job = j; j.info = null;
-  send('setoption name Skill Level value ' + (j.skill ?? 20));
+  E.job = j; j.info = null; j.mp = [];
+  const mpv = j.mpv || 1;
+  if (mpv !== E.mpv) { send('setoption name MultiPV value ' + mpv); E.mpv = mpv; }
   send('position startpos' + (j.moves.length ? ' moves ' + j.moves.join(' ') : ''));
-  send(j.ms ? 'go movetime ' + j.ms : 'go infinite');
+  send(j.depth ? 'go depth ' + j.depth + ' movetime ' + Math.max(j.ms || 0, 3000) : j.ms ? 'go movetime ' + j.ms : 'go infinite');
 }
 function search(moves, opt = {}) {
   return new Promise(res => {
@@ -114,14 +130,14 @@ function search(moves, opt = {}) {
   });
 }
 function stopEngine() { for (const o of E.q) o.res(null); E.q = []; if (E.job) send('stop'); }
-// Máy dự phòng (ai-worker.js) khi không chạy được Fairy-Stockfish
+// Máy dự phòng (ai-worker.js) khi không chạy được Pikafish
 const J = { w: null, id: 0, cur: null };
 function jsCancel() { if (J.cur) { const c = J.cur; J.cur = null; if (J.w) J.w.terminate(); J.w = null; c.res(c.last || null); } }
 function jsRun(b, side, ms, skill, onInfo, hist) {
   return new Promise(res => {
     jsCancel();
     if (!J.w) {
-      try { J.w = new Worker('ai-worker.js?v=8'); } catch (e) { return res(null); }
+      try { J.w = new Worker('ai-worker.js?v=10'); } catch (e) { return res(null); }
       J.w.onmessage = ev => {
         const d = ev.data, c = J.cur;
         if (!c || d.id !== c.id) return;
@@ -136,22 +152,51 @@ function jsRun(b, side, ms, skill, onInfo, hist) {
   });
 }
 const histOf = uci => { let b = X.parse(X.START), s = 'r'; const h = []; for (const u of uci) { h.push([X.enc(b), s]); b = X.make(b, fromU(u)); s = X.opp(s); } return h; };
-// Hỏi máy (mạnh nếu có, không thì dự phòng). pos: {b, side, uci}. Kết quả: {best, cp, mate, pv, depth}
+// Hỏi máy (Pikafish nếu có, không thì dự phòng). pos: {b, side, uci}. o: {ms, lv (mức chơi), onInfo}
+// Kết quả: {best, cp, mate, pv, depth}
 function think(pos, o = {}) {
-  if (E.on) return search(pos.uci, { ms: o.ms, skill: o.skill, onInfo: o.onInfo });
-  return jsRun(pos.b, pos.side, o.ms || 20000, o.skill ?? 20, o.onInfo, histOf(pos.uci));
+  const lv = o.lv;
+  if (E.on) return search(pos.uci, { ms: o.ms, onInfo: o.onInfo, depth: lv && lv.depth, mpv: lv && lv.mpv, win: lv && lv.win });
+  return jsRun(pos.b, pos.side, o.ms || 20000, lv ? lv.skill : 20, o.onInfo, histOf(pos.uci));
 }
 function stopAll() { if (E.on) stopEngine(); jsCancel(); }
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function fetchNet() {
+  const r = await fetch('pikafish.nnue');
+  if (!r.ok) throw new Error('net ' + r.status);
+  const total = +r.headers.get('content-length') || NET_MB * 1048576;
+  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+  const rd = r.body.getReader(), parts = [];
+  let got = 0, shown = -1;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    const p = Math.min(99, Math.floor(got * 100 / total));
+    if (p !== shown) { shown = p; E.pct = p; const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText(); }
+  }
+  const out = new Uint8Array(got);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
 async function initEngine() {
-  if (!self.crossOriginIsolated || typeof WebAssembly !== 'object') { E.state = 'off'; return false; }
+  if (!self.crossOriginIsolated || typeof WebAssembly !== 'object' || typeof SharedArrayBuffer !== 'function') { E.state = 'off'; return false; }
   try {
-    await loadScript('stockfish.js');
-    E.sf = await Promise.race([window.Stockfish(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);
-    E.sf.addMessageListener(onLine);
-    const th = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
-    send('uci'); send('setoption name UCI_Variant value xiangqi');
-    send('setoption name Threads value ' + th); send('setoption name Hash value 32');
+    const [net] = await Promise.all([fetchNet(), loadScript('pikafish.js?v=1')]);
+    E.state = 'starting'; const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText();
+    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 30000));
+    E.sf = await Promise.race([window.Pikafish({
+      locateFile: f => f.endsWith('.wasm') ? 'pikafish.wasm?v=1' : f,
+      preRun: [M => M.FS.writeFile('/pikafish.nnue', net)],
+      print: onLine, printErr: () => {}
+    }), timeout]);
+    const th = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    send('uci');
+    send('setoption name Threads value ' + th);
+    send('setoption name Hash value 64');
+    await Promise.race([new Promise(r => { E.ready = r; send('isready'); }), timeout]);
+    try { E.sf.FS.unlink('/pikafish.nnue'); } catch (e) {}
     E.on = true; E.state = 'on';
     return true;
   } catch (e) { E.state = 'off'; return false; }
@@ -170,9 +215,17 @@ const S = {
 let sel = null, hint = null, busy = false;
 const RT = { preP: null, ana: null, anaT: 0 };
 
-try { const d = JSON.parse(localStorage.getItem('cotuong-v2') || 'null'); if (d && d.play && d.play.uci && d.ana) Object.assign(S, d); } catch (e) {}
+try {
+  let d = JSON.parse(localStorage.getItem('cotuong-v3') || 'null');
+  if (!d) { // dữ liệu bản cũ: tọa độ hàng 1-10 → 0-9
+    d = JSON.parse(localStorage.getItem('cotuong-v2') || 'null');
+    const fix = u => u.replace(/^([a-i])(\d+)([a-i])(\d+)/, (_, a, x, c, y) => a + (x - 1) + c + (y - 1));
+    if (d && d.play && d.play.uci && d.ana) { d.play.uci = d.play.uci.map(fix); d.ana.uci = d.ana.uci.map(fix); }
+  }
+  if (d && d.play && d.play.uci && d.ana) Object.assign(S, d);
+} catch (e) {}
 if (S.labV !== 2) { S.lab = 'han'; S.labV = 2; }
-const save = () => { try { localStorage.setItem('cotuong-v2', JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem('cotuong-v3', JSON.stringify(S)); } catch (e) {} };
 
 const openBoard = () => { let b = X.parse(X.START); const o = OPEN[S.open.k]; for (let i = 0; i < S.open.step; i++) b = X.make(b, [sq(...o.m[i][0]), sq(...o.m[i][1])]); return b; };
 const cur = () => ({ play: S.play.b, ana: S.ana.b, pieces: S.pieces.b, open: null, puz: S.puz.b })[S.mode] || openBoard();
@@ -308,9 +361,11 @@ function selInfo(b) {
   return `<p class="small"><b>${PN(p)} ${X.isRed(p) ? 'đỏ' : 'đen'}:</b> ${RULE[T]}${own ? '' : ' (Chấm đỏ là các ô quân này có thể đi tới.)'}</p>`;
 }
 const moveList = mv => { let s = ''; for (let i = 0; i < mv.length; i += 2) s += `<span>${i / 2 + 1}. <b>${mv[i]}</b> ${mv[i + 1] || ''}</span>`; return s; };
-const engineNote = () => E.state === 'on' ? '<p class="small">Máy cờ: Fairy-Stockfish.</p>'
-  : E.state === 'loading' ? '<p class="small">Đang nạp máy cờ mạnh…</p>'
-  : '<p class="small">Máy cờ: máy dự phòng chạy ngay trên thiết bị (nghĩ sâu khoảng 8 đến 11 nước). Bản cài từ Netlify dùng Fairy-Stockfish còn mạnh hơn nhiều.</p>';
+const engineNoteText = () => E.state === 'on' ? 'Máy cờ: <b>Pikafish</b> (mạng nơ-ron NNUE), máy cờ tướng mã nguồn mở mạnh nhất.'
+  : E.state === 'loading' ? `Đang tải máy cờ Pikafish: ${Math.round(E.pct * NET_MB / 100)}/${NET_MB} MB (chỉ tải một lần). Trong lúc chờ, máy dự phòng sẽ chơi.`
+  : E.state === 'starting' ? 'Đang khởi động Pikafish…'
+  : 'Máy cờ: máy dự phòng chạy ngay trên thiết bị (nghĩ sâu khoảng 8 đến 11 nước). Mở ứng dụng từ địa chỉ GitHub Pages để dùng Pikafish mạnh hơn nhiều.';
+const engineNote = () => `<p class="small engNote">${engineNoteText()}</p>`;
 function anaHTML() {
   const a = S.ana, i = RT.ana;
   if (!X.legal(a.b, a.turn).length) return `<p><b>${a.turn === 'r' ? 'Đỏ' : 'Đen'} đã bị chiếu hết.</b></p>`;
@@ -422,7 +477,7 @@ async function playMove(f, t) {
   // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
   const L = lvl();
   let post = null, redAfter;
-  post = await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.skill === 20 ? L.ms : 700 });
+  post = await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.full ? L.ms : 700 });
   redAfter = post && post.cp != null ? -post.cp : null;
   if (redAfter == null) { const r = X.best(g.b, 'b', 1); redAfter = -r.v; }
   const loss = clampV(pre.cp) - clampV(redAfter);
@@ -434,13 +489,13 @@ async function playMove(f, t) {
   else if (better && loss >= 70) coach = ['hint', `<p>Nước ${n} chưa chính xác. Nước tốt hơn: ${bm}.</p>`];
   else coach = ['ok', `<p>Nước ${n}: tốt!</p>`];
   coach.push(redAfter);
-  await aiMove(coach, L.skill === 20 ? post : null);
+  await aiMove(coach, L.full ? post : null);
 }
 async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  const r = ready && ready.best ? ready : await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.ms, skill: L.skill });
+  const r = ready && ready.best ? ready : await think({ b: g.b, side: 'b', uci: g.uci }, { ms: L.ms, lv: L });
   m = r && fromU(r.best);
   if (!isLegal(g.b, 'b', m)) m = null;
   if (!m) { const n = +S.lvl; m = (n === 1 ? X.best(g.b, 'b', 1, 120) : X.best(g.b, 'b', Math.min(3, n))).m; }
@@ -625,11 +680,15 @@ async function boot() {
       }
     } catch (e) {}
   } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
-  await initEngine();
-  if (S.play.turn === 'b') aiMove(null, null);
-  else if (S.mode === 'play') redTurnStart();
-  if (S.mode === 'ana') anaGo();
+  const eng = initEngine();
   render();
+  if (S.play.turn === 'b') aiMove(null, null);
+  if (S.mode === 'ana') anaGo();
+  if (await eng) {
+    render();
+    if (S.mode === 'ana') anaGo();
+    else if (S.mode === 'play' && S.play.turn === 'r' && !busy) redTurnStart();
+  } else render();
 }
 
 if (S.mode === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);

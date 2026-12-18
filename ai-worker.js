@@ -269,7 +269,7 @@ function pvFromTT(first, max) {
   return out;
 }
 
-const SQ = i => 'abcdefghi'[i % 9] + (10 - ((i / 9) | 0));
+const SQ = i => 'abcdefghi'[i % 9] + (9 - ((i / 9) | 0));
 const U = m => SQ(m >> 7) + SQ(m & 127);
 
 function setup(board, s, hist) {
