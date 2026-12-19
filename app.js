@@ -139,8 +139,8 @@ const PUZ = [
 const LEVELS = [
   ['1', 'Cấp 1: Mới học', 0, 300, 1, 6, 300], ['2', 'Cấp 2: Làm quen', 2, 400, 2, 5, 200], ['3', 'Cấp 3: Sơ cấp', 4, 500, 3, 4, 140],
   ['4', 'Cấp 4: Trung bình', 6, 600, 4, 4, 90], ['5', 'Cấp 5: Khá', 9, 800, 6, 3, 55], ['6', 'Cấp 6: Giỏi', 12, 1000, 8, 2, 30],
-  ['7', 'Cấp 7: Rất giỏi', 15, 1500, 11, 2, 12], ['8', 'Cấp 8: Kiện tướng (2 giây/nước)', 20, 2000, 0, 1, 0],
-  ['9', 'Cấp 9: Đại kiện tướng (5 giây/nước)', 20, 5000, 0, 1, 0], ['10', 'Cấp 10: Tối đa (15 giây/nước)', 20, 15000, 0, 1, 0]];
+  ['7', 'Cấp 7: Rất giỏi', 15, 1500, 11, 2, 12], ['8', 'Cấp 8: Kiện tướng (~2 giây/nước)', 20, 2000, 0, 1, 0],
+  ['9', 'Cấp 9: Đại kiện tướng (~5 giây/nước)', 20, 5000, 0, 1, 0], ['10', 'Cấp 10: Tối đa (~15 giây, nước khó tới 30 giây)', 20, 15000, 0, 1, 0]];
 const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[7]; return { skill: l[2], ms: l[3], depth: l[4], mpv: l[5], win: l[6], full: !l[4] }; };
 
 /* ---------- máy cờ Pikafish ---------- */
@@ -169,9 +169,10 @@ function onLine(l) {
     j.mp[k - 1] = { cp: toCp(sc[1], n), best: pv[0] };
     if (k !== 1) return;
     j.info = { depth: +(/ depth (\d+)/.exec(l) || [0, 0])[1], cp: toCp(sc[1], n), mate: sc[1] === 'mate' ? n : null, pv };
+    if (j.tm) { const t = j.tm; if (pv[0] !== t.best) { t.best = pv[0]; t.chg = j.info.depth; } t.cps[j.info.depth] = j.info.cp; }
     if (j.onInfo) j.onInfo(j.info);
   } else if (l.startsWith('bestmove')) {
-    E.job = null;
+    E.job = null; if (j.tm) clearInterval(j.tm.iv);
     let best = l.split(/\s+/)[1];
     best = best && best !== '(none)' ? best : null;
     const out = Object.assign({}, j.info || {}, { best });
@@ -190,8 +191,32 @@ function pump() {
   E.job = j; j.info = null; j.mp = [];
   const mpv = j.mpv || 1;
   if (mpv !== E.mpv) { send('setoption name MultiPV value ' + mpv); E.mpv = mpv; }
+  // Cấp 10 khi chơi với máy: dùng hết các nhân của máy
+  const th = S.mode === 'play' && S.lvl === '10' ? E.thMax : E.th;
+  if (th !== E.thCur) { send('setoption name Threads value ' + th); E.thCur = th; }
   send((j.base || 'position startpos') + (j.moves.length ? ' moves ' + j.moves.join(' ') : ''));
+  if (j.tm) { // chia thời gian thông minh: nước dễ đi nhanh, nước khó nghĩ lâu
+    const t = j.tm; t.t0 = Date.now(); t.best = null; t.chg = 0; t.cps = {};
+    send('go movetime ' + t.hard);
+    t.iv = setInterval(() => { if (E.job === j && Date.now() - t.t0 >= tmLimit(j)) { clearInterval(t.iv); send('stop'); } }, 50);
+    return;
+  }
   send(j.depth ? 'go depth ' + j.depth + ' movetime ' + Math.max(j.ms || 0, 3000) : j.ms ? 'go movetime ' + j.ms : 'go infinite');
+}
+// Thời điểm nên dừng (ms): soft là thời gian trung bình của cấp, hard là mức tối đa cho nước khó
+function tmLimit(j) {
+  const t = j.tm, i = j.info, d = i ? i.depth : 0;
+  if (!i || d < 6) return t.hard;
+  const stab = d - t.chg; // số tầng liên tiếp nước tốt nhất không đổi
+  let f = 1;
+  if (i.mate != null && i.mate > 0 && stab >= 2) f = 0.15; // đã thấy đường chiếu hết
+  else if (stab >= 10) f = 0.3; // nước rõ ràng (ăn lại quân, nước khai cuộc quen…)
+  else if (stab >= 6) f = 0.55;
+  else if (stab >= 3) f = 0.9;
+  else f = 1.7; // nước tốt nhất vừa đổi: phải nghĩ thêm
+  const old = t.cps[d - 3];
+  if (old != null && i.cp < old - 35) f *= 1.6; // đánh giá đang tụt: thế khó
+  return Math.min(t.hard, Math.max(250, t.soft * f));
 }
 function search(moves, opt = {}) {
   return new Promise(res => {
@@ -200,7 +225,7 @@ function search(moves, opt = {}) {
     if (E.job) send('stop'); else pump();
   });
 }
-function stopEngine() { for (const o of E.q) o.res(null); E.q = []; if (E.job) send('stop'); }
+function stopEngine() { for (const o of E.q) o.res(null); E.q = []; if (E.job) { if (E.job.tm) clearInterval(E.job.tm.iv); send('stop'); } }
 // Máy dự phòng (ai-worker.js) khi không chạy được Pikafish
 const J = { w: null, id: 0, cur: null };
 function jsCancel() { if (J.cur) { const c = J.cur; J.cur = null; if (J.w) J.w.terminate(); J.w = null; c.res(c.last || null); } }
@@ -227,8 +252,8 @@ const histOf = (uci, g) => { let b = startOf(g), s = t0Of(g); const h = []; for 
 // Kết quả: {best, cp, mate, pv, depth}
 function think(pos, o = {}) {
   const lv = o.lv;
-  if (E.on) return search(pos.uci, { base: BASE(pos.g), ms: o.ms, onInfo: o.onInfo, depth: lv && lv.depth, mpv: lv && lv.mpv, win: lv && lv.win });
-  return jsRun(pos.b, pos.side, o.ms || 20000, lv ? lv.skill : 20, o.onInfo, histOf(pos.uci, pos.g));
+  if (E.on) return search(pos.uci, { base: BASE(pos.g), ms: o.ms, tm: o.tm ? Object.assign({}, o.tm) : null, onInfo: o.onInfo, depth: lv && lv.depth, mpv: lv && lv.mpv, win: lv && lv.win });
+  return jsRun(pos.b, pos.side, (o.tm ? o.tm.soft : o.ms) || 20000, lv ? lv.skill : 20, o.onInfo, histOf(pos.uci, pos.g));
 }
 function stopAll() { if (E.on) stopEngine(); jsCancel(); }
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -265,7 +290,7 @@ async function initEngine() {
     // Dùng gần hết nhân xử lý của máy: càng nhiều luồng, Pikafish tính càng sâu
     const hc = navigator.hardwareConcurrency || 2, th = hc <= 4 ? hc : Math.min(6, hc - 1); // iPhone thường chỉ báo 4 nhân dù có 6
     send('uci');
-    send('setoption name Threads value ' + th); E.th = th;
+    send('setoption name Threads value ' + th); E.th = E.thCur = th; E.thMax = Math.min(hc, 8);
     send('setoption name Hash value 128');
     await Promise.race([new Promise(r => { E.ready = r; send('isready'); }), timeout]);
     try { E.sf.FS.unlink('/pikafish.nnue'); } catch (e) {}
@@ -669,6 +694,14 @@ setInterval(() => {
 }, 200);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clkPause(S.play); else if (S.mode === 'play') clkResume(S.play); });
 // Thời gian máy được nghĩ khi có đồng hồ: không vượt quá phần thời gian còn lại
+// Cấp 8-10: thời gian trung bình (soft) và tối đa cho nước khó (hard); có đồng hồ thì chia theo giờ còn lại
+const HARD = { '8': 6000, '9': 15000, '10': 30000 };
+function aiTM(L) {
+  let soft = L.ms, hard = HARD[S.lvl] || L.ms * 3;
+  const c = S.play.clk;
+  if (c) { const left = clkLeft(c, AI()); soft = Math.max(300, Math.min(soft, left / 25 + c.inc * 0.7)); hard = Math.max(soft, Math.min(hard, left / 8 + c.inc * 0.5)); }
+  return { soft, hard };
+}
 const aiMs = L => { const c = S.play.clk; if (!c) return L.ms; return Math.max(300, Math.min(L.ms, clkLeft(c, AI()) / 25 + c.inc * 0.7)); };
 
 /* ---------- chơi với máy ---------- */
@@ -707,7 +740,8 @@ async function playMove(f, t) {
   // myAfter: điểm thế cờ nhìn từ phía người chơi
   let post = null, myAfter;
   if (g.turn === 'over') return;
-  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: L.full ? aiMs(L) : 700 });
+  const only = X.legal(g.b, AI()).length === 1; // chỉ còn một nước: đi ngay
+  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && !only ? { tm: aiTM(L) } : { ms: only ? 300 : 700 });
   if (g.turn === 'over') return; // hết giờ trong lúc máy nghĩ
   myAfter = post && post.cp != null ? -post.cp : null;
   if (myAfter == null) { const r = X.best(g.b, AI(), 1); myAfter = -r.v; }
@@ -727,7 +761,7 @@ async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci, g }, { ms: aiMs(L), lv: L });
+  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && X.legal(g.b, AI()).length > 1 ? { tm: aiTM(L), lv: L } : { ms: L.full ? 300 : aiMs(L), lv: L });
   if (S.play !== g || g.turn === 'over') return; // ván mới hoặc hết giờ trong lúc máy nghĩ
   m = r && fromU(r.best);
   if (!isLegal(g.b, AI(), m)) m = null;
@@ -1282,7 +1316,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 // Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
 // nên lần mở đầu tiên trang tự tải lại một lần.
 // Phiên bản ứng dụng: tăng cùng version.json mỗi lần phát hành. Khi trên mạng có bản mới, ứng dụng tự tải lại.
-const APP_VER = '20';
+const APP_VER = '21';
 let updAsk = false;
 async function checkUpdate(manual) {
   try {
