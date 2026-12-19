@@ -23,10 +23,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--cream);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.band{padding:clamp(16px,3vw,40px) max(4vw,16px,env(safe-area-inset-right,0px)) clamp(20px,3vw,40px) max(4vw,16px,env(safe-area-inset-left,0px))}
+.band{padding:clamp(10px,2vw,28px) max(4vw,16px,env(safe-area-inset-right,0px)) clamp(20px,3vw,40px) max(4vw,16px,env(safe-area-inset-left,0px))}
 .top{padding-top:max(16px,env(safe-area-inset-top,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(28px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+h1{font-size:clamp(20px,2.6vw,28px);line-height:1.1;margin:0 0 10px;font-weight:800}
 .lead{margin:0 0 18px;color:#f3d9c0;max-width:62ch}
 .main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
 @media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
@@ -38,9 +38,19 @@ svg#sv{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .seg button{background:none;border:0;color:var(--cream);min-height:38px;padding:0 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
 .seg button.on{background:var(--cream);color:#4a1210;font-weight:700}
 .panel{background:var(--card);color:var(--ink);border-radius:18px;padding:clamp(16px,2.4vw,26px);box-shadow:0 18px 40px rgba(0,0,0,.25)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-.tabs button{flex:1 1 auto;min-height:44px;border:2px solid transparent;background:rgba(125,26,23,.08);color:var(--ink);border-radius:12px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;padding:0 12px}
-.tabs button.on{background:var(--red);color:#fff}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0}
+@media(max-width:820px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tabs button{min-height:40px;border:0;background:rgba(0,0,0,.22);color:var(--cream);border-radius:10px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button.on{background:var(--cream);color:#4a1210}
+.dock{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;margin:10px auto 0;max-width:min(100%,calc((100vh - 40px)*.84))}
+.dock:empty{display:none}
+.dock .row{margin-bottom:8px}.dock .row:last-child,.dock .msg:last-child{margin-bottom:0}
+.dock .msg{margin:6px 0 8px}
+.two{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px}
+.two select{width:100%;min-height:40px}
+.top{padding-bottom:6px}
+details{margin-top:6px}details summary{cursor:pointer;font-weight:700;color:var(--red)}
+.panel{margin-top:0}
 h2{font-size:22px;line-height:1.2;margin:0 0 8px}
 h3{font-size:18px;margin:0 0 6px}
 p{margin:0 0 12px}
@@ -71,8 +81,9 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 .plist button.on{border-color:var(--red);background:rgba(179,34,27,.12)}
 .banner{transform-origin:450px 500px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
-.pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.pal .pk{width:52px;height:52px;border-radius:50%;border:3px solid rgba(125,26,23,.25);background:#fdf3df;font:inherit;font-family:Noto Serif SC,WenQuanYi Zen Hei,serif;font-size:24px;font-weight:900;cursor:pointer;padding:0}
+.pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.pal .pk{width:100%;max-width:52px;aspect-ratio:1;justify-self:center;border-radius:50%;border:3px solid rgba(125,26,23,.25);background:#fdf3df;font:inherit;font-family:Noto Serif SC,WenQuanYi Zen Hei,serif;font-size:24px;font-weight:900;cursor:pointer;padding:0}
+@media(max-width:820px){.pal .pk{font-size:20px}}
 .pal .pk.on{border-color:var(--gold,#f0b73a);box-shadow:0 0 0 3px #f0b73a}
 .pieces button.on,.list button.on{border-color:var(--red);background:rgba(179,34,27,.1)}
 .list{display:grid;gap:8px;margin-bottom:14px}
@@ -98,13 +109,21 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 <body>
 <header class="band top">
   <div class="wrap">
-    <h1>Cờ tướng: học và luyện</h1>
-    <p class="lead">Chơi với máy và nhận gợi ý từng nước. Học cách đi quân, các khai cuộc phổ biến và giải bài tập chiếu hết.</p>
+    <h1>Cờ tướng</h1>
+    <nav class="tabs" id="tabs">
+      <button data-mode="play">Chơi cờ</button>
+      <button data-mode="study">Cờ thế</button>
+      <button data-mode="puz">Bài tập</button>
+      <button data-mode="ana">Phân tích</button>
+      <button data-mode="setup">Xếp quân</button>
+      <button data-mode="open">Khai cuộc</button>
+      <button data-mode="pieces">Cách đi quân</button>
+    </nav>
   </div>
 </header>
 
 <div id="updBar" style="display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:#f0b73a;color:#2a1a12;font-weight:700;padding:10px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer">Đã có bản mới. Bấm vào đây để cập nhật.</div>
-<main class="band" style="padding-top:0">
+<main class="band" style="padding-top:4px">
   <div class="wrap main">
     <div>
       <div class="clk" id="clkTop" style="display:none"></div>
@@ -118,6 +137,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
         </svg>
       </div>
       <div class="clk" id="clkBot" style="display:none"></div>
+      <div class="dock" id="dock"></div>
       <div class="under">
         <span class="turn" id="turn"></span>
         <span class="seg" role="group" aria-label="Chữ trên quân cờ">
@@ -127,15 +147,6 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
     </div>
 
     <section class="panel">
-      <nav class="tabs" id="tabs">
-        <button data-mode="play">Chơi cờ</button>
-        <button data-mode="ana">Phân tích</button>
-        <button data-mode="pieces">Cách đi quân</button>
-        <button data-mode="open">Khai cuộc</button>
-        <button data-mode="puz">Bài tập</button>
-        <button data-mode="study">Cờ thế</button>
-        <button data-mode="setup">Xếp quân</button>
-      </nav>
       <div id="pane"></div>
     </section>
   </div>
@@ -195,6 +206,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 
 <footer class="band foot">
   <div class="wrap">
+    <p class="lead">Chơi với máy (Pikafish) và nhận gợi ý từng nước, luyện cờ thế, giải bài tập chiếu hết, học cách đi quân và các khai cuộc phổ biến.</p>
     <button class="b" id="install" style="color:var(--cream);border-color:rgba(255,243,221,.4)">Cài ứng dụng vào máy</button>
     <p class="small" style="margin-top:10px">Phiên bản <b id="verTxt"></b> · <button class="b" id="chkUpd" style="color:var(--cream);border-color:rgba(255,243,221,.4);padding:4px 12px;min-height:0">Kiểm tra bản mới</button></p>
     <p id="iosTip" style="margin-top:10px">Cài lên điện thoại: trên iPhone, mở bằng Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính". Trên Android, mở bằng Chrome, bấm menu ⋮ rồi chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính". Sau khi cài, ứng dụng chơi được cả khi không có mạng.</p>
@@ -202,7 +214,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
   </div>
 </footer>
 
-<script src="engine.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="engine.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

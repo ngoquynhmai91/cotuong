@@ -135,9 +135,13 @@ const PUZ = [
   { k: 6, f: '2bR2R2/4k4/2P4cr/p3n2C1/4pr1Pp/9/c3P3P/4B3N/4A4/2BAK4', sol: 'd9e9 e8d8 c7c8 d8d7 e9e6 a3d3 g9g7 f5f7 g7f7 c9e7 f7e7'.split(' '), d: 'Thế cờ thực chiến. Thế cờ dài: hãy tìm chuỗi nước chiếu liên tục hoặc nước dọn đường.' }
 ];
 // [giá trị, tên, mức máy dự phòng, thời gian nghĩ (ms), độ sâu (0 = không giới hạn), số phương án, biên độ chọn (điểm)]
-const LEVELS = [['1', 'Mới học', 0, 300, 1, 6, 250], ['2', 'Trung bình', 5, 500, 3, 4, 120], ['3', 'Khá', 11, 800, 6, 2, 30],
-  ['4', 'Mạnh (3 giây/nước)', 20, 3000, 0, 1, 0], ['5', 'Rất mạnh (8 giây/nước)', 20, 8000, 0, 1, 0], ['6', 'Tối đa (20 giây/nước)', 20, 20000, 0, 1, 0]];
-const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[3]; return { skill: l[2], ms: l[3], depth: l[4], mpv: l[5], win: l[6], full: !l[4] }; };
+// [mã, tên, skill (máy dự phòng), thời gian ms, độ sâu (0 = tính hết sức), số nước xét, độ lệch cho phép khi chọn ngẫu nhiên (cp)]
+const LEVELS = [
+  ['1', 'Cấp 1: Mới học', 0, 300, 1, 6, 300], ['2', 'Cấp 2: Làm quen', 2, 400, 2, 5, 200], ['3', 'Cấp 3: Sơ cấp', 4, 500, 3, 4, 140],
+  ['4', 'Cấp 4: Trung bình', 6, 600, 4, 4, 90], ['5', 'Cấp 5: Khá', 9, 800, 6, 3, 55], ['6', 'Cấp 6: Giỏi', 12, 1000, 8, 2, 30],
+  ['7', 'Cấp 7: Rất giỏi', 15, 1500, 11, 2, 12], ['8', 'Cấp 8: Kiện tướng (2 giây/nước)', 20, 2000, 0, 1, 0],
+  ['9', 'Cấp 9: Đại kiện tướng (5 giây/nước)', 20, 5000, 0, 1, 0], ['10', 'Cấp 10: Tối đa (15 giây/nước)', 20, 15000, 0, 1, 0]];
+const lvl = () => { const l = LEVELS.find(x => x[0] === S.lvl) || LEVELS[7]; return { skill: l[2], ms: l[3], depth: l[4], mpv: l[5], win: l[6], full: !l[4] }; };
 
 /* ---------- máy cờ Pikafish ---------- */
 // Tọa độ UCI của Pikafish: cột a-i từ trái sang, hàng 0 (phía Đỏ) tới 9 (phía Đen)
@@ -289,7 +293,7 @@ const kingsOnly = () => { const b = Array(90).fill(''); b[85] = 'K'; b[3] = 'k';
 const newPlay = (me = 'r', opp = 'ai', fen = null, t0 = 'r') => ({ b: X.parse(fen || X.START), turn: t0, me, opp, fen, t0, stack: [], moves: [], uci: [], last: null, msg: ['', playIntro(me, opp, fen)] });
 const newAna = (fen = null, t0 = 'r') => ({ b: X.parse(fen || X.START), turn: t0, fen, t0, stack: [], moves: [], uci: [], last: null });
 const S = {
-  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '4', side: 'r', opp: 'ai', tc: 'r15', tcV: 1,
+  mode: 'play', lab: 'han', labV: 2, thr: true, lvl: '8', lvV: 2, side: 'r', opp: 'ai', tc: 'r15', tcV: 1,
   play: newPlay(), ana: newAna(),
   setup: { b: X.parse(X.START), turn: 'r', pick: 'R', last: null, msg: null },
   study: null, stSolved: {},
@@ -311,6 +315,7 @@ try {
   if (d && d.play && d.play.uci && d.ana) Object.assign(S, d);
 } catch (e) {}
 if (S.labV !== 2) { S.lab = 'han'; S.labV = 2; }
+if (S.lvV !== 2) { S.lvl = ({ 1: '1', 2: '4', 3: '7', 4: '8', 5: '9', 6: '10' })[S.lvl] || '8'; S.lvV = 2; } // 6 mức cũ → 10 cấp
 if (S.tcV !== 1) { S.tc = 'r15'; S.tcV = 1; } // mặc định 15 phút + 10 giây/nước
 if (!S.sted || !Array.isArray(S.sted.b)) S.sted = { on: !S.study, b: kingsOnly(), turn: 'r', me: 'r', pick: 'R', msg: null };
 // Bộ "Đi lại" lưu bàn cờ trước mỗi nước (bản cũ chỉ lưu trước nước của người chơi): dựng lại cho chắc
@@ -509,16 +514,50 @@ function anaHTML() {
     <div style="height:12px;border-radius:6px;background:#1e1a18;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pct.toFixed(1)}%;background:var(--red)"></div></div>
     <p><span class="small">Diễn biến tốt nhất (độ sâu ${i.depth}):</span><br>${pvLine(a.b, i.pv, a.turn)}</p>`;
 }
+// Thanh điều khiển ngay dưới bàn cờ: các nút dùng khi đang chơi và lời nhắn mới nhất
+function dockHTML() {
+  if (S.mode === 'play') {
+    const g = S.play;
+    return `<div class="row">
+        <button class="b pri" data-a="hint" ${g.turn !== ME() || busy ? 'disabled' : ''}>Gợi ý</button>
+        <button class="b" data-a="undo" ${!undoBack(g) || busy ? 'disabled' : ''}>Đi lại</button>
+        <button class="b" data-a="new" ${busy ? 'disabled' : ''}>Ván mới</button>
+      </div>${msgBox(g.msg)}`;
+  }
+  if (S.mode === 'ana') {
+    const a = S.ana;
+    return `<div class="msg hint" id="anaOut">${anaHTML()}</div>
+      <div class="row">
+        <button class="b pri" data-a="anaplay" ${RT.ana && RT.ana.pv ? '' : 'disabled'}>Đi nước máy chọn</button>
+        <button class="b" data-a="anaback" ${a.stack.length ? '' : 'disabled'}>Lùi lại</button>
+        <button class="b" data-a="anareset">${a.fen ? 'Về thế đã xếp' : 'Thế ban đầu'}</button>
+      </div>`;
+  }
+  if (S.mode === 'open') {
+    const o = OPEN[S.open.k], st = S.open.step;
+    let bb = X.parse(X.START), nm = '';
+    for (let i = 0; i < st; i++) { const [f, t] = o.m[i]; nm = NM(bb, sq(...f), sq(...t)); bb = X.make(bb, [sq(...f), sq(...t)]); }
+    return `<div class="row">
+        <button class="b" data-a="o0" ${st ? '' : 'disabled'}>Về đầu</button>
+        <button class="b" data-a="oprev" ${st ? '' : 'disabled'}>← Trước</button>
+        <button class="b pri" data-a="onext" ${st < o.m.length ? '' : 'disabled'}>Nước sau →</button>
+      </div>${msgBox(st ? ['hint', `<p><b>${o.n}: ${st % 2 ? 'Đỏ' : 'Đen'} ${nm}</b>. ${o.m[st - 1][2]}</p>`] : ['', `<p><b>${o.n}.</b> Bấm "Nước sau" để xem từng nước, kèm lời giải thích.</p>`])}`;
+  }
+  if (S.mode === 'puz') {
+    const Z = PUZ[S.puz.k], P = S.puz;
+    return `<div class="row"><button class="b pri" data-a="phint" ${P.done || busy ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="psol" ${busy ? 'disabled' : ''}>Lời giải</button><button class="b" data-a="preset" ${busy ? 'disabled' : ''}>Làm lại</button><button class="b" data-a="pnext" ${busy ? 'disabled' : ''}>Bài tiếp →</button></div>
+      ${msgBox(P.msg || ['hint', `<p><b>Bài ${P.k + 1}${Z.n ? ': ' + Z.n : ''}.</b> Đỏ đi trước, chiếu hết trong ${Z.k || 1} nước.</p>`])}`;
+  }
+  if (S.mode === 'study') return studyDock();
+  if (S.mode === 'setup') return setupDock();
+  if (S.mode === 'pieces') return `<div class="row"><button class="b" data-a="reset">Đặt lại bàn tập</button></div>`;
+  return '';
+}
 function paneHTML() {
   const b = cur();
   if (S.mode === 'play') {
     const g = S.play;
-    return `<div class="row">
-        <button class="b pri" data-a="hint" ${g.turn !== ME() || busy ? 'disabled' : ''}>Gợi ý nước đi</button>
-        <button class="b" data-a="undo" ${!undoBack(g) || busy ? 'disabled' : ''}>Đi lại</button>
-        <button class="b" data-a="new" ${busy ? 'disabled' : ''}>Ván mới</button>
-        <button class="b" data-a="toana" ${busy || !g.uci.length ? 'disabled' : ''}>Phân tích ván này</button>
-      </div>
+    return `<h2>Cài đặt ván cờ</h2>
       <div class="row"><label for="opp">Đối thủ</label>
         <select id="opp" ${busy ? 'disabled' : ''}><option value="ai" ${!HUMAN() ? 'selected' : ''}>Máy</option><option value="human" ${HUMAN() ? 'selected' : ''}>Người (2 người trên 1 máy)</option></select></div>
       ${HUMAN() ? '' : `<div class="row"><label for="side">Bạn cầm quân</label>
@@ -528,23 +567,17 @@ function paneHTML() {
       <div class="row"><label for="tc">Tính giờ</label>
         <select id="tc">${Object.entries(TC).map(([k, v]) => `<option value="${k}" ${S.tc === k ? 'selected' : ''}>${v[2]}</option>`).join('')}</select></div>
       <label class="chk"><input type="checkbox" id="thr" ${S.thr ? 'checked' : ''}> Báo quân đang bị dọa (vòng cam)</label>
-      ${msgBox(g.msg)}${selInfo(b)}
-      ${g.moves.length ? `<h3>Các nước đã đi</h3><div class="moves">${moveList(listFromUci(g.uci, g))}</div>` : ''}${engineNote()}`;
+      ${selInfo(b)}
+      ${g.moves.length ? `<h3>Các nước đã đi</h3><div class="moves">${moveList(listFromUci(g.uci, g))}</div><div class="row" style="margin-top:8px"><button class="b" data-a="toana" ${busy ? 'disabled' : ''}>Phân tích ván này</button></div>` : ''}${engineNote()}`;
   }
   if (S.mode === 'setup') return setupHTML();
   if (S.mode === 'study') return studyHTML();
   if (S.mode === 'ana') {
     const a = S.ana;
     return `<h2>Bàn phân tích</h2>
-      <p class="small">Đi quân cho cả hai bên. Máy phân tích liên tục, mũi tên xanh là nước tốt nhất.</p>
-      <div class="msg hint" id="anaOut">${anaHTML()}</div>
-      <div class="row">
-        <button class="b pri" data-a="anaplay" ${RT.ana && RT.ana.pv ? '' : 'disabled'}>Đi nước máy chọn</button>
-        <button class="b" data-a="anaback" ${a.stack.length ? '' : 'disabled'}>Lùi lại</button>
-        <button class="b" data-a="anareset">${a.fen ? 'Về thế đã xếp' : 'Thế ban đầu'}</button>
-      </div>
       ${selInfo(b)}
-      ${a.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(listFromUci(a.uci, a))}</div>` : ''}${engineNote()}`;
+      ${a.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(listFromUci(a.uci, a))}</div>` : ''}
+      <p class="small">Đi quân cho cả hai bên. Máy phân tích liên tục, mũi tên xanh là nước tốt nhất.</p>${engineNote()}`;
   }
   if (S.mode === 'pieces') {
     const L = LESSON[S.pieces.k];
@@ -552,8 +585,7 @@ function paneHTML() {
       <div class="pieces">${'KABRCNP'.split('').map(k => `<button data-piece="${k}" class="${S.pieces.k === k ? 'on' : ''}">${X.NAME[k]} <span style="font-family:Noto Serif SC,serif">${HAN[k]}</span></button>`).join('')}</div>
       <h3>${PN(S.pieces.k)}</h3><p>${RULE[S.pieces.k]}</p>
       <div class="msg hint"><p>${L.note}</p></div>
-      <p class="small">Chấm xanh là ô quân đang chọn đi được. Bấm vào chấm để đi thử, bấm quân khác để xem quân đó.</p>
-      <div class="row"><button class="b" data-a="reset">Đặt lại bàn tập</button></div>`;
+      <p class="small">Chấm xanh là ô quân đang chọn đi được. Bấm vào chấm để đi thử, bấm quân khác để xem quân đó.</p>`;
   }
   if (S.mode === 'open') {
     const o = OPEN[S.open.k], st = S.open.step;
@@ -561,13 +593,7 @@ function paneHTML() {
     const names = o.m.map(([f, t]) => { const n = NM(bb, sq(...f), sq(...t)); bb = X.make(bb, [sq(...f), sq(...t)]); return n; });
     return `<h2>Khai cuộc</h2>
       <div class="list">${OPEN.map((x, i) => `<button data-open="${i}" class="${S.open.k === i ? 'on' : ''}">${x.n}<small>${x.d}</small></button>`).join('')}</div>
-      <div class="row">
-        <button class="b" data-a="o0" ${st ? '' : 'disabled'}>Về đầu</button>
-        <button class="b" data-a="oprev" ${st ? '' : 'disabled'}>← Trước</button>
-        <button class="b pri" data-a="onext" ${st < o.m.length ? '' : 'disabled'}>Nước sau →</button>
-      </div>
       <div class="steps">${names.map((n, i) => `<button data-step="${i + 1}" class="${st === i + 1 ? 'on' : ''}">${i % 2 ? 'Đen' : 'Đỏ'} ${n}</button>`).join('')}</div>
-      ${msgBox(st ? ['hint', `<p><b>${st % 2 ? 'Đỏ' : 'Đen'} ${names[st - 1]}</b>. ${o.m[st - 1][2]}</p>`] : ['', '<p>Bấm "Nước sau" để xem từng nước, kèm lời giải thích.</p>'])}
       ${st === o.m.length ? '<div class="row"><button class="b" data-a="opana">Phân tích tiếp thế cờ này</button></div>' : ''}`;
   }
   const Z = PUZ[S.puz.k], P = S.puz;
@@ -579,14 +605,12 @@ function paneHTML() {
   const done = Object.keys(P.solved).length;
   return `<h2>Bài tập chiếu hết</h2>
     <p class="small">Đã giải ${done}/${PUZ.length} bài. Đỏ đi trước; Đen do máy cầm sẽ đỡ bằng nước tốt nhất.</p>
-    <div class="msg hint"><p><b>Bài ${P.k + 1}${Z.n ? ': ' + Z.n : ''}.</b> Đỏ đi trước, chiếu hết trong ${Z.k || 1} nước.</p>${Z.d ? `<p class="small">${Z.d}</p>` : ''}</div>
-    ${msgBox(P.msg)}
-    <div class="row"><button class="b pri" data-a="phint" ${P.done || busy ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="psol" ${busy ? 'disabled' : ''}>Xem lời giải</button><button class="b" data-a="preset" ${busy ? 'disabled' : ''}>Làm lại</button><button class="b" data-a="pnext" ${busy ? 'disabled' : ''}>Bài tiếp →</button></div>
-    ${selInfo(b)}
+    ${Z.d ? `<p class="small">${Z.d}</p>` : ''}${selInfo(b)}
     ${grp}`;
 }
 function render() {
   drawPieces(); drawClocks();
+  $('dock').innerHTML = dockHTML();
   $('pane').innerHTML = paneHTML();
   for (const bt of $('tabs').children) bt.classList.toggle('on', bt.dataset.mode === S.mode);
   save();
@@ -855,6 +879,7 @@ function studyPonder() {
   const st = S.study;
   RT.stPre = !st.done && st.turn === st.me && S.mode === 'study' ? think({ b: st.b, side: st.me, uci: st.uci, g: st }, { ms: E.on ? 2500 : 3000 }) : null;
 }
+const seeTxt = (t, x) => `<details><summary>${t}</summary><p>${x}.</p></details>`;
 const goalOf = r => r && r.mate != null ? (r.mate > 0 ? 'win' : 'lose') : r && r.cp > 250 ? 'win' : r && r.cp < -250 ? 'lose' : 'draw';
 async function studyStart() {
   const st = S.study, me = st.me, op = X.opp(me);
@@ -871,7 +896,7 @@ async function studyStart() {
     const rn = NML(st.b, ...m);
     st.stack.push(X.enc(st.b)); st.moves.push(NM(st.b, ...m)); st.uci.push(r.best);
     st.b = X.make(st.b, m); st.last = m; st.turn = me; busy = false;
-    let txt = `<p><b>Máy đánh giá:</b> ${verdictTxt(v, me)}.</p><p>Mục tiêu của bạn (cầm ${SIDE(me)}): <b>${GOALTXT[st.goal]}</b>.</p><p>Máy (${SIDE(op)}) đi trước: ${rn}.${X.inCheck(st.b, me) ? ' <b>Bạn đang bị chiếu!</b>' : ''}</p>`, cls = 'hint';
+    let txt = `<p>Máy (${SIDE(op)}) đi trước: <b>${rn}</b>.${X.inCheck(st.b, me) ? ' <b>Bạn đang bị chiếu!</b>' : ''} Mục tiêu của bạn: <b>${GOALTXT[st.goal]}</b>.</p>${seeTxt('Xem máy đánh giá', verdictTxt(v, me))}`, cls = 'hint';
     if (!X.legal(st.b, me).length) { studyEnd(st, 'CHIẾU HẾT!', 'Máy thắng', st.b.indexOf(me === 'r' ? 'K' : 'k')); txt += '<p><b>Bạn bị chiếu hết.</b></p>'; cls = 'bad'; }
     st.msg = [cls, txt]; render(); return studyPonder();
   }
@@ -880,7 +905,7 @@ async function studyStart() {
   if (S.study !== st) return;
   busy = false; st.v0 = r;
   if (!st.goal) st.goal = goalOf(r);
-  st.msg = ['hint', `<p><b>Máy đánh giá:</b> ${verdictTxt(r, me)}.</p><p>Mục tiêu của bạn (cầm ${SIDE(me)}): <b>${GOALTXT[st.goal]}</b>. Máy cầm ${SIDE(op)} sẽ chống trả bằng nước tốt nhất.</p>`];
+  st.msg = ['hint', `<p>Mục tiêu của bạn (cầm ${SIDE(me)}): <b>${GOALTXT[st.goal]}</b>. Máy cầm ${SIDE(op)} chống trả bằng nước tốt nhất.</p>${seeTxt('Xem máy đánh giá', verdictTxt(r, me))}`];
   render(); RT.stPre = Promise.resolve(r);
 }
 function studyEnd(st, title, who, k) { st.done = { title, who, k }; st.turn = 'over'; RT.stPre = null; if (who.startsWith('Bạn đã') && st.idx != null) S.stSolved[st.idx] = 1; }
@@ -910,27 +935,27 @@ async function studyMove(f, t) {
   const post = await think({ b: st.b, side: op, uci: st.uci, g: st }, { ms: E.on ? 1800 : 3000 });
   if (S.study !== st) return;
   const before = evalMine(pre), after = -evalMine(post);
-  let note = '', cls = 'ok';
+  let note = '', cls = 'ok', rv = '';
   const better = pre && pre.best && pre.best !== toU([f, t]) ? fromU(pre.best) : null;
   const bm = better && isLegal(b, me, better) ? NML(b, ...better) : '';
   if (st.goal === 'win') {
-    if (before > 15000 && after <= 15000) { cls = 'bad'; note = `<b>Nước này làm mất thắng.</b>${bm ? ' Nước đúng: ' + bm + '.' : ''} Bấm "Đi lại" để thử lại.`; }
+    if (before > 15000 && after <= 15000) { cls = 'bad'; note = '<b>Nước này làm mất thắng.</b> Bấm "Đi lại" để thử lại.'; rv = bm && seeTxt('Xem nước đúng', bm); }
     else if (before > 15000) note = `Đúng hướng! Vẫn chiếu hết được sau ${20000 - after} nước.`;
-    else if (after < before - 150) { cls = 'hint'; note = `Nước này chưa tốt.${bm ? ' Nên đi: ' + bm + '.' : ''}`; }
+    else if (after < before - 150) { cls = 'hint'; note = 'Nước này chưa tốt.'; rv = bm && seeTxt('Xem nước nên đi', bm); }
     else note = 'Nước đi tốt.';
   } else if (st.goal === 'draw') {
-    if (before > -150 && after < -150) { cls = 'bad'; note = `<b>Nước này để thua.</b>${bm ? ' Nước giữ hòa: ' + bm + '.' : ''} Bấm "Đi lại" để thử lại.`; }
+    if (before > -150 && after < -150) { cls = 'bad'; note = '<b>Nước này để thua.</b> Bấm "Đi lại" để thử lại.'; rv = bm && seeTxt('Xem nước giữ hòa', bm); }
     else note = 'Vẫn giữ được thế hòa.';
-  } else note = after < before - 150 && bm ? `Nước cầm cự tốt hơn: ${bm}.` : 'Cầm cự tốt.';
+  } else if (after < before - 150 && bm) { note = 'Có nước cầm cự tốt hơn.'; rv = seeTxt('Xem nước đó', bm); } else note = 'Cầm cự tốt.';
   // Máy đi đáp
   const m = post && fromU(post.best);
-  if (!m || !isLegal(st.b, op, m)) { busy = false; st.msg = [cls, `<p>${n}. ${note}</p>`]; render(); return; }
+  if (!m || !isLegal(st.b, op, m)) { busy = false; st.msg = [cls, `<p>${n}. ${note}</p>${rv || ''}`]; render(); return; }
   await sleep(450);
   if (S.study !== st) return;
   const rn = NML(st.b, ...m);
   st.stack.push(X.enc(st.b)); st.moves.push(NM(st.b, ...m)); st.uci.push(post.best);
   st.b = X.make(st.b, m); st.last = m; st.turn = me; busy = false;
-  let txt = `<p>${n}. ${note}</p><p>Máy đáp: ${rn}.${X.inCheck(st.b, me) ? ' <b>Bạn đang bị chiếu!</b>' : ''}</p>`;
+  let txt = `<p>${n}. ${note}</p>${rv || ''}<p>Máy đáp: ${rn}.${X.inCheck(st.b, me) ? ' <b>Bạn đang bị chiếu!</b>' : ''}</p>`;
   if (!X.legal(st.b, me).length) { studyEnd(st, 'CHIẾU HẾT!', 'Máy thắng', st.b.indexOf(me === 'r' ? 'K' : 'k')); txt += '<p><b>Bạn bị chiếu hết.</b> Bấm "Đi lại" hoặc "Làm lại".</p>'; cls = 'bad'; }
   else {
     const d2 = drawCheck(st);
@@ -953,35 +978,36 @@ async function studyHint(line) {
   st.msg = ['hint', `<p>Nước tốt nhất: ${NML(st.b, ...m)}. ${verdictTxt(r, st.me)}.</p>${line && r.pv ? `<p class="small">Diễn biến dự kiến:</p><p>${pvLine(st.b, r.pv, st.me, 16)}</p>` : ''}`];
   render();
 }
-function studyHTML() {
+function studyDock() {
   const st = S.study;
-  const grp = (goal, title) => `<h3>${title}</h3><div class="list">${STUDY.map((x, i) => [x, i]).filter(([x]) => x.g === goal).map(([x, i]) => `<button data-study="${i}" class="${st && st.idx === i ? 'on' : ''}">${S.stSolved[i] ? '✓ ' : ''}${i + 1}. ${x.n}</button>`).join('')}</div>`;
-  const lists = `<h3>Hoặc chọn thế có sẵn</h3>${grp('win', 'Thế thắng: hãy chiếu hết')}${grp('draw', 'Thế hòa: hãy giữ hòa')}`;
   if (STED()) {
     const U2 = S.sted, han = HANMODE();
     const chip = p => `<button data-pick="${p}" class="pk ${U2.pick === p ? 'on' : ''}" style="color:${X.isRed(p) ? '#b3221b' : '#1e1a18'}" title="${PN(p)}">${han ? HAN[p] : X.NAME[p.toUpperCase()]}</button>`;
     const opt = (v, cur, t) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`;
-    return `<h2>Cờ thế: xếp thế để luyện</h2>
-    <p class="small">Bắt đầu từ bàn trắng (chỉ còn hai Tướng). Chọn quân ở dưới rồi bấm vào ô trên bàn để đặt; bấm lại vào quân trên bàn (hoặc chọn "Xóa") để bỏ. Xếp xong, chọn bên bạn cầm rồi bấm <b>Bắt đầu luyện</b>: máy cầm bên còn lại, chống trả bằng nước tốt nhất và chỉ ra khi bạn đi hỏng.</p>
-    <div class="pal">${'KABNRCP'.split('').map(chip).join('')}</div>
-    <div class="pal">${'kabnrcp'.split('').map(chip).join('')}<button data-pick="x" class="pk ${U2.pick === 'x' ? 'on' : ''}" style="font-size:14px;color:#7d1a17;font-family:Be Vietnam Pro,sans-serif">Xóa</button></div>
-    <div class="row"><button class="b" data-a="ste-empty">Bàn trắng</button>${st ? '<button class="b" data-a="ste-cur">Lấy thế đang luyện</button><button class="b" data-a="ste-back">Quay lại thế đang luyện</button>' : ''}</div>
-    <div class="row"><label for="stMe">Bạn cầm</label><select id="stMe">${opt('r', U2.me, 'Đỏ')}${opt('b', U2.me, 'Đen (Xanh)')}</select></div>
-    <div class="row"><label for="stTurn">Bên đi trước</label><select id="stTurn">${opt('r', U2.turn, 'Đỏ')}${opt('b', U2.turn, 'Đen (Xanh)')}</select></div>
-    ${msgBox(U2.msg)}
-    <div class="row"><button class="b pri" data-a="ste-go">Bắt đầu luyện</button></div>
-    ${lists}`;
+    return `<div class="pal">${'KABNRCP'.split('').map(chip).join('')}</div>
+    <div class="pal">${'kabnrcp'.split('').map(chip).join('')}<button data-pick="x" class="pk ${U2.pick === 'x' ? 'on' : ''}" style="font-size:13px;color:#7d1a17;font-family:Be Vietnam Pro,sans-serif">Xóa</button></div>
+    <div class="row two"><label for="stMe">Bạn cầm</label><select id="stMe">${opt('r', U2.me, 'Đỏ')}${opt('b', U2.me, 'Đen (Xanh)')}</select>
+      <label for="stTurn">Đi trước</label><select id="stTurn">${opt('r', U2.turn, 'Đỏ')}${opt('b', U2.turn, 'Đen')}</select></div>
+    <div class="row"><button class="b pri" data-a="ste-go">Bắt đầu luyện</button><button class="b" data-a="ste-empty">Bàn trắng</button>${st ? '<button class="b" data-a="ste-back">Thế đang luyện</button>' : ''}</div>
+    ${msgBox(U2.msg)}`;
   }
-  const head = st ? `<div class="msg hint"><p><b>${st.idx != null ? (st.idx + 1) + '. ' : ''}${st.name}</b></p><p class="small">Bạn cầm ${SIDE(st.me)}${st.t0 === st.me ? ', đi trước' : ', máy đi trước'}. ${st.goal ? 'Mục tiêu: ' + GOALTXT[st.goal] + '.' : ''}</p></div>
-    ${msgBox(st.msg)}
-    <div class="row"><button class="b pri" data-a="sthint" ${busy || st.done ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="stline" ${busy || st.done ? 'disabled' : ''}>Diễn biến tốt nhất</button><button class="b" data-a="stundo" ${busy || !st.stack.length ? 'disabled' : ''}>Đi lại</button><button class="b" data-a="streset" ${busy ? 'disabled' : ''}>Làm lại</button><button class="b" data-a="ste-new" ${busy ? 'disabled' : ''}>Xếp thế mới</button></div>
-    ${st.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(listFromUci(st.uci, st))}</div>` : ''}` : '';
-  return `<h2>Cờ thế</h2>
-    <p class="small">Máy cho biết thế cờ thắng hay hòa, chống trả từng nước, báo ngay khi bạn đi hỏng và chỉ nước đúng. Muốn tự xếp thế khác: bấm <b>Xếp thế mới</b>.</p>
-    ${head}
-    ${lists}`;
+  return `<div class="row"><button class="b pri" data-a="sthint" ${busy || st.done ? 'disabled' : ''}>Gợi ý</button><button class="b" data-a="stline" ${busy || st.done ? 'disabled' : ''}>Lời giải</button><button class="b" data-a="stundo" ${busy || !st.stack.length ? 'disabled' : ''}>Đi lại</button><button class="b" data-a="streset" ${busy ? 'disabled' : ''}>Làm lại</button><button class="b" data-a="ste-new" ${busy ? 'disabled' : ''}>Xếp thế mới</button></div>
+    <p class="small" style="margin:0"><b>${st.idx != null ? (st.idx + 1) + '. ' : ''}${st.name}</b> · Bạn cầm ${SIDE(st.me)}${st.t0 === st.me ? ', đi trước' : ', máy đi trước'}${st.goal ? ' · Mục tiêu: ' + GOALTXT[st.goal] : ''}</p>
+    ${msgBox(st.msg)}`;
 }
-
+function studyHTML() {
+  const st = S.study;
+  const grp = (goal, title) => `<h3>${title}</h3><div class="list">${STUDY.map((x, i) => [x, i]).filter(([x]) => x.g === goal).map(([x, i]) => `<button data-study="${i}" class="${st && st.idx === i ? 'on' : ''}">${S.stSolved[i] ? '✓ ' : ''}${i + 1}. ${x.n}</button>`).join('')}</div>`;
+  const lists = `<details ${STED() ? '' : 'open'}><summary>Thế cờ có sẵn (${STUDY.length} thế)</summary>${grp('win', 'Thế thắng: hãy chiếu hết')}${grp('draw', 'Thế hòa: hãy giữ hòa')}</details>`;
+  if (STED()) return `<h2>Cờ thế</h2>
+    <p class="small">Chọn quân ở thanh dưới bàn cờ rồi bấm vào ô để đặt; bấm lại vào quân trên bàn (hoặc chọn "Xóa") để bỏ. Chọn bên bạn cầm, bấm <b>Bắt đầu luyện</b>: máy cầm bên còn lại và chỉ ra khi bạn đi hỏng.</p>
+    ${st ? '<div class="row"><button class="b" data-a="ste-cur">Chép thế đang luyện để sửa</button></div>' : ''}
+    ${lists}`;
+  return `<h2>Cờ thế</h2>
+    ${st.moves.length ? `<h3>Các nước</h3><div class="moves">${moveList(listFromUci(st.uci, st))}</div>` : ''}
+    ${lists}
+    <p class="small" style="margin-top:12px">Máy chống trả từng nước bằng nước tốt nhất, báo ngay khi bạn đi hỏng. "Gợi ý" chỉ quân cần đi, "Lời giải" cho xem diễn biến tốt nhất.</p>`;
+}
 function studyEdit(a) {
   const U2 = S.sted, st = S.study;
   U2.msg = null; stopAll(); RT.stPre = null; sel = null; hint = null;
@@ -1036,7 +1062,7 @@ function setupTap(i, U2 = S.setup) {
 function setupAction(a) {
   const U2 = S.setup;
   U2.msg = null;
-  if (a === 'su-empty') { U2.b = Array(90).fill(''); U2.b[85] = 'K'; U2.b[4] = 'k'; }
+  if (a === 'su-empty') U2.b = kingsOnly();
   else if (a === 'su-start') { U2.b = X.parse(X.START); U2.turn = 'r'; }
   else if (a === 'su-play') { U2.b = S.play.b.slice(); U2.turn = S.play.turn === 'b' ? 'b' : 'r'; }
   else if (a === 'su-ana') { U2.b = S.ana.b.slice(); U2.turn = S.ana.turn; }
@@ -1054,22 +1080,18 @@ function setupAction(a) {
   }
   render();
 }
-function setupHTML() {
+function setupDock() {
   const U2 = S.setup, han = HANMODE();
   const chip = p => `<button data-pick="${p}" class="pk ${U2.pick === p ? 'on' : ''}" style="color:${X.isRed(p) ? '#b3221b' : '#1e1a18'}" title="${PN(p)}">${han ? HAN[p] : X.NAME[p.toUpperCase()]}</button>`;
-  return `<h2>Xếp quân</h2>
-    <p class="small">Chọn một quân ở dưới rồi bấm vào ô trên bàn cờ để đặt. Bấm lại vào quân cùng loại trên bàn (hoặc dùng "Xóa") để bỏ quân đó.</p>
-    <div class="pal">${'KABNRCP'.split('').map(chip).join('')}</div>
-    <div class="pal">${'kabnrcp'.split('').map(chip).join('')}<button data-pick="x" class="pk ${U2.pick === 'x' ? 'on' : ''}" style="font-size:14px;color:#7d1a17;font-family:Be Vietnam Pro,sans-serif">Xóa</button></div>
-    <div class="row">
-      <button class="b" data-a="su-empty">Bàn trống</button>
-      <button class="b" data-a="su-start">Thế ban đầu</button>
-      <button class="b" data-a="su-play">Lấy thế cờ đang chơi</button>
-      <button class="b" data-a="su-ana">Lấy từ bàn phân tích</button>
-    </div>
+  return `<div class="pal">${'KABNRCP'.split('').map(chip).join('')}</div>
+    <div class="pal">${'kabnrcp'.split('').map(chip).join('')}<button data-pick="x" class="pk ${U2.pick === 'x' ? 'on' : ''}" style="font-size:13px;color:#7d1a17;font-family:Be Vietnam Pro,sans-serif">Xóa</button></div>
     <div class="row"><label for="stm">Bên đi tiếp</label>
-      <select id="stm"><option value="r" ${U2.turn === 'r' ? 'selected' : ''}>Đỏ</option><option value="b" ${U2.turn === 'b' ? 'selected' : ''}>Đen</option></select></div>
-    ${msgBox(U2.msg)}
+      <select id="stm"><option value="r" ${U2.turn === 'r' ? 'selected' : ''}>Đỏ</option><option value="b" ${U2.turn === 'b' ? 'selected' : ''}>Đen</option></select>
+      <button class="b" data-a="su-empty">Bàn trống</button><button class="b" data-a="su-start">Thế ban đầu</button></div>
+    ${msgBox(U2.msg)}`;
+}
+function setupHTML() {
+  return `<h2>Xếp quân</h2>
     <h3>Dùng thế cờ này để</h3>
     <div class="row">
       <button class="b pri" data-a="su-anal">Phân tích</button>
@@ -1077,7 +1099,13 @@ function setupHTML() {
       <button class="b" data-a="su-black">Chơi với máy, tôi cầm Đen</button>
       <button class="b" data-a="su-human">Hai người chơi tiếp</button>
       <button class="b" data-a="su-study">Luyện giải thế (Cờ thế)</button>
-    </div>`;
+    </div>
+    <h3>Lấy thế cờ từ</h3>
+    <div class="row">
+      <button class="b" data-a="su-play">Ván đang chơi</button>
+      <button class="b" data-a="su-ana">Bàn phân tích</button>
+    </div>
+    <p class="small">Chọn một quân ở thanh dưới bàn cờ rồi bấm vào ô trên bàn để đặt. Bấm lại vào quân cùng loại trên bàn (hoặc dùng "Xóa") để bỏ quân đó.</p>`;
 }
 
 /* ---------- thao tác ---------- */
@@ -1142,7 +1170,8 @@ $('sv').addEventListener('click', e => {
 });
 $('tabs').addEventListener('click', e => { const m = e.target.closest('[data-mode]'); if (m && !busy) setMode(m.dataset.mode); });
 document.querySelector('.seg').addEventListener('click', e => { const m = e.target.closest('[data-lab]'); if (m) { S.lab = m.dataset.lab; drawGrid(); render(); if (S.mode === 'ana') anaPaint(); } });
-$('pane').addEventListener('change', e => {
+const onPD = (ev, fn) => { $('pane').addEventListener(ev, fn); $('dock').addEventListener(ev, fn); };
+onPD('change', e => {
   if (e.target.id === 'lvl') { S.lvl = e.target.value; save(); }
   if (e.target.id === 'tc') {
     S.tc = e.target.value;
@@ -1176,7 +1205,7 @@ $('pane').addEventListener('change', e => {
   }
   if (e.target.id === 'thr') { S.thr = e.target.checked; render(); }
 });
-$('pane').addEventListener('click', e => {
+onPD('click', e => {
   const el = e.target.closest('button'); if (!el || el.disabled) return;
   const d = el.dataset, g = S.play, a = S.ana;
   if (d.a === 'new') return newGame();
@@ -1205,7 +1234,7 @@ $('pane').addEventListener('click', e => {
   else if (d.study) { stopAll(); const x = STUDY[+d.study]; S.study = newStudy(x.f, 'r', x.n, x.g, +d.study); S.sted.on = false; sel = null; hint = null; render(); return void studyStart(); }
   else if (d.a === 'sthint') return void studyHint(false);
   else if (d.a === 'stline') return void studyHint(true);
-  else if (d.a === 'streset') { stopAll(); const o = S.study; S.study = newStudy(o.fen, o.t0, o.name, o.goal, o.idx, o.me); S.study.v0 = o.v0; sel = null; hint = null; S.study.msg = o.v0 ? ['hint', `<p>Làm lại từ đầu. ${verdictTxt(o.v0, o.me)}.</p>`] : null; render(); return void (o.v0 && o.t0 === o.me ? studyPonder() : studyStart()); }
+  else if (d.a === 'streset') { stopAll(); const o = S.study; S.study = newStudy(o.fen, o.t0, o.name, o.goal, o.idx, o.me); S.study.v0 = o.v0; sel = null; hint = null; S.study.msg = o.v0 ? ['hint', `<p>Làm lại từ đầu.</p>${seeTxt('Xem máy đánh giá', verdictTxt(o.v0, o.me))}`] : null; render(); return void (o.v0 && o.t0 === o.me ? studyPonder() : studyStart()); }
   else if (d.a === 'stundo') {
     stopAll(); const st = S.study;
     // lùi về trước nước gần nhất của người chơi
@@ -1253,7 +1282,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 // Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
 // nên lần mở đầu tiên trang tự tải lại một lần.
 // Phiên bản ứng dụng: tăng cùng version.json mỗi lần phát hành. Khi trên mạng có bản mới, ứng dụng tự tải lại.
-const APP_VER = '19';
+const APP_VER = '20';
 let updAsk = false;
 async function checkUpdate(manual) {
   try {
