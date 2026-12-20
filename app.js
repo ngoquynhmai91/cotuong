@@ -208,14 +208,17 @@ function tmLimit(j) {
   const t = j.tm, i = j.info, d = i ? i.depth : 0;
   if (!i || d < 6) return t.hard;
   const stab = d - t.chg; // số tầng liên tiếp nước tốt nhất không đổi
+  const old = t.cps[d - 3], falling = old != null && i.cp < old - 35;
+  // Nước dễ: ăn lại quân vừa bị ăn, hoặc nước tốt nhất không đổi từ những tầng đầu → đi trong 1-2 giây
+  if (!falling && t.recap && t.best && t.best.slice(2, 4) === t.recap && stab >= 4 && d >= 8) return Math.min(t.hard, 1200);
+  if (!falling && t.chg <= 6 && stab >= 8 && d >= 12) return Math.min(t.hard, Math.max(1500, t.soft * 0.12));
   let f = 1;
   if (i.mate != null && i.mate > 0 && stab >= 2) f = 0.15; // đã thấy đường chiếu hết
   else if (stab >= 10) f = 0.3; // nước rõ ràng (ăn lại quân, nước khai cuộc quen…)
   else if (stab >= 6) f = 0.55;
   else if (stab >= 3) f = 0.9;
   else f = 1.7; // nước tốt nhất vừa đổi: phải nghĩ thêm
-  const old = t.cps[d - 3];
-  if (old != null && i.cp < old - 35) f *= 1.6; // đánh giá đang tụt: thế khó
+  if (falling) f *= 1.6; // đánh giá đang tụt: thế khó
   return Math.min(t.hard, Math.max(250, t.soft * f));
 }
 function search(moves, opt = {}) {
@@ -253,7 +256,14 @@ const histOf = (uci, g) => { let b = startOf(g), s = t0Of(g); const h = []; for 
 function think(pos, o = {}) {
   const lv = o.lv;
   if (E.on) return search(pos.uci, { base: BASE(pos.g), ms: o.ms, tm: o.tm ? Object.assign({}, o.tm) : null, onInfo: o.onInfo, depth: lv && lv.depth, mpv: lv && lv.mpv, win: lv && lv.win });
-  return jsRun(pos.b, pos.side, (o.tm ? o.tm.soft : o.ms) || 20000, lv ? lv.skill : 20, o.onInfo, histOf(pos.uci, pos.g));
+  if (o.tm) { // máy dự phòng cũng chia thời gian theo độ khó
+    const j = { tm: Object.assign({}, o.tm, { t0: Date.now(), best: null, chg: 0, cps: {} }), info: null };
+    const onI = i => { const t = j.tm; j.info = i; if (i.best !== t.best) { t.best = i.best; t.chg = i.depth; } t.cps[i.depth] = i.cp; if (o.onInfo) o.onInfo(i); };
+    const p = jsRun(pos.b, pos.side, o.tm.hard, 20, onI, histOf(pos.uci, pos.g));
+    const iv = setInterval(() => { if (Date.now() - j.tm.t0 >= tmLimit(j)) { clearInterval(iv); jsCancel(); } }, 50);
+    return p.finally(() => clearInterval(iv));
+  }
+  return jsRun(pos.b, pos.side, o.ms || 20000, lv ? lv.skill : 20, o.onInfo, histOf(pos.uci, pos.g));
 }
 function stopAll() { if (E.on) stopEngine(); jsCancel(); }
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -328,7 +338,7 @@ const S = {
   puz: null
 };
 let sel = null, hint = null, busy = false;
-const RT = { preP: null, ana: null, anaT: 0, stPre: null };
+const RT = { preP: null, ana: null, anaT: 0, stPre: null, aiT0: 0 };
 
 try {
   let d = JSON.parse(localStorage.getItem('cotuong-v3') || 'null');
@@ -696,11 +706,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) clkPa
 // Thời gian máy được nghĩ khi có đồng hồ: không vượt quá phần thời gian còn lại
 // Cấp 8-10: thời gian trung bình (soft) và tối đa cho nước khó (hard); có đồng hồ thì chia theo giờ còn lại
 const HARD = { '8': 6000, '9': 15000, '10': 30000 };
-function aiTM(L) {
+function aiTM(L, recap) {
   let soft = L.ms, hard = HARD[S.lvl] || L.ms * 3;
   const c = S.play.clk;
   if (c) { const left = clkLeft(c, AI()); soft = Math.max(300, Math.min(soft, left / 25 + c.inc * 0.7)); hard = Math.max(soft, Math.min(hard, left / 8 + c.inc * 0.5)); }
-  return { soft, hard };
+  return { soft, hard, recap: recap || null };
+}
+// Sổ khai cuộc (book.json): nước của Pikafish tính sâu trên máy tính cho các thế khai cuộc thường gặp
+let BOOK = null;
+function loadBook() { if (!BOOK) fetch('book.json?v=' + APP_VER).then(r => r.ok ? r.json() : null).then(b => { if (b) BOOK = b; }).catch(() => {}); }
+function bookMove(b, side) {
+  if (!BOOK) return null;
+  const u = BOOK[toFen(b) + ' ' + (side === 'r' ? 'w' : 'b')], m = u && fromU(u);
+  return m && isLegal(b, side, m) ? u : null;
 }
 const aiMs = L => { const c = S.play.clk; if (!c) return L.ms; return Math.max(300, Math.min(L.ms, clkLeft(c, AI()) / 25 + c.inc * 0.7)); };
 
@@ -733,7 +751,7 @@ async function playMove(f, t) {
   g.stack.push(X.enc(b)); g.moves.push(n); g.uci.push(toU([f, t]));
   g.b = X.make(b, [f, t]); g.last = [f, t];
   if (!X.legal(g.b, AI()).length) { stopAll(); g.turn = 'over'; clkPress(g, ME()); busy = false; g.msg = ['ok', `<p><b>Chiếu hết! Bạn đã thắng ván này.</b> Bấm "Ván mới" để chơi tiếp.</p>`]; render(); return; }
-  g.turn = AI(); clkPress(g, ME()); g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
+  g.turn = AI(); clkPress(g, ME()); RT.aiT0 = Date.now(); g.msg = ['', '<p>Máy đang nghĩ…</p>']; render();
   const pre = await getPre(b, oldUci);
   // Đánh giá nước vừa đi bằng máy ở sức mạnh cao nhất
   const L = lvl();
@@ -741,7 +759,9 @@ async function playMove(f, t) {
   let post = null, myAfter;
   if (g.turn === 'over') return;
   const only = X.legal(g.b, AI()).length === 1; // chỉ còn một nước: đi ngay
-  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && !only ? { tm: aiTM(L) } : { ms: only ? 300 : 700 });
+  const bk = L.full && !only && bookMove(g.b, AI()); // có trong sổ khai cuộc: đi ngay
+  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && !only && !bk ? { tm: aiTM(L, b[t] ? U(t) : null) } : { ms: only || bk ? 300 : 700 });
+  if (bk) post = Object.assign({}, post, { best: bk, book: true });
   if (g.turn === 'over') return; // hết giờ trong lúc máy nghĩ
   myAfter = post && post.cp != null ? -post.cp : null;
   if (myAfter == null) { const r = X.best(g.b, AI(), 1); myAfter = -r.v; }
@@ -761,7 +781,10 @@ async function aiMove(coach, ready) {
   const g = S.play, L = lvl();
   busy = true;
   let m = null;
-  const r = ready && ready.best ? ready : await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && X.legal(g.b, AI()).length > 1 ? { tm: aiTM(L), lv: L } : { ms: L.full ? 300 : aiMs(L), lv: L });
+  if (!ready) RT.aiT0 = Date.now();
+  const bk = !(ready && ready.best) && L.full && bookMove(g.b, AI());
+  const r = ready && ready.best ? ready : bk ? { best: bk, book: true } : await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && X.legal(g.b, AI()).length > 1 ? { tm: aiTM(L), lv: L } : { ms: L.full ? 300 : aiMs(L), lv: L });
+  const secs = ((Date.now() - (RT.aiT0 || Date.now())) / 1000).toFixed(1).replace('.', ',');
   if (S.play !== g || g.turn === 'over') return; // ván mới hoặc hết giờ trong lúc máy nghĩ
   m = r && fromU(r.best);
   if (!isLegal(g.b, AI(), m)) m = null;
@@ -770,7 +793,7 @@ async function aiMove(coach, ready) {
   g.stack.push(X.enc(g.b));
   g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = ME(); busy = false;
   clkPress(g, AI());
-  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}.${r && r.depth && r.depth < 100 && L.full ? ` <span class="small">(tính trước ${r.depth} nước)</span>` : ''}</p>`;
+  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}. <span class="small">(nghĩ ${secs} giây${r && r.book ? ', theo sổ khai cuộc' : r && r.depth && r.depth < 100 && L.full ? `, tính trước ${r.depth} nước` : ''})</span></p>`;
   let cls = coach ? coach[0] : '';
   if (coach && coach[2] != null) { const v = toRed(coach[2], ME()); txt += `<p class="small">Đánh giá: ${evalTxt(v, v > 15000 ? 20000 - v : v < -15000 ? -(20000 + v) : null)}</p>`; }
   if (!X.legal(g.b, ME()).length) { g.turn = 'over'; clkPause(g); if (g.clk) g.clk.paused = null; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
@@ -1316,7 +1339,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 // Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
 // nên lần mở đầu tiên trang tự tải lại một lần.
 // Phiên bản ứng dụng: tăng cùng version.json mỗi lần phát hành. Khi trên mạng có bản mới, ứng dụng tự tải lại.
-const APP_VER = '21';
+const APP_VER = '22';
 let updAsk = false;
 async function checkUpdate(manual) {
   try {
@@ -1345,7 +1368,7 @@ async function boot() {
       }
     } catch (e) {}
   } else if (sw) navigator.serviceWorker.register('sw.js').catch(() => {});
-  checkUpdate(false);
+  checkUpdate(false); loadBook();
   $('verTxt').textContent = APP_VER;
   if (!S.play.clk && !S.play.moves.length && S.play.turn !== 'over' && newClock(S.tc)) { S.play.clk = newClock(S.tc); render(); }
   $('updBar').onclick = () => location.reload();
