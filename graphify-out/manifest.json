@@ -1,0 +1,74 @@
+{
+  "ai-worker.js": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.029764,
+    "ast_hash": "af9e7c416e7940d006fb60e75b1b7ed8",
+    "semantic_hash": "af9e7c416e7940d006fb60e75b1b7ed8"
+  },
+  "app.js": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.0297897,
+    "ast_hash": "3a372e9321d78954e28b069e3c3b7077",
+    "semantic_hash": "3a372e9321d78954e28b069e3c3b7077"
+  },
+  "engine.js": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.0297942,
+    "ast_hash": "893c31668ad98248aafe64e289da23fb",
+    "semantic_hash": "893c31668ad98248aafe64e289da23fb"
+  },
+  "manifest.json": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.0297964,
+    "ast_hash": "2cf453babb2bc3b415dbaeaddf2bccf4",
+    "semantic_hash": "2cf453babb2bc3b415dbaeaddf2bccf4"
+  },
+  "pikafish.js": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.0297985,
+    "ast_hash": "a068eb331fecb3ea3e318e23bd15b686",
+    "semantic_hash": "a068eb331fecb3ea3e318e23bd15b686"
+  },
+  "sw.js": {
+    "mtime": 1797667685.8376892,
+    "seen": 1797745487.0298002,
+    "ast_hash": "326f03eb55de2b4328d6912b5b9233a4",
+    "semantic_hash": "326f03eb55de2b4328d6912b5b9233a4"
+  },
+  "version.json": {
+    "mtime": 1797667685.8376892,
+    "seen": 1797745487.029802,
+    "ast_hash": "8f962c19a3dc72eb3e91590638b5f40e",
+    "semantic_hash": "8f962c19a3dc72eb3e91590638b5f40e"
+  },
+  "README.md": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.029803,
+    "ast_hash": "54fc753fe8fbc0b2c0d617be0f49f101",
+    "semantic_hash": "54fc753fe8fbc0b2c0d617be0f49f101"
+  },
+  "index.html": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.0298042,
+    "ast_hash": "6c065ef7e26c2d20ef60aa92cf189cd6",
+    "semantic_hash": "6c065ef7e26c2d20ef60aa92cf189cd6"
+  },
+  "icon-180.png": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.029806,
+    "ast_hash": "dd40c6d6f6caf3a1c4bd9c021ee67b9d",
+    "semantic_hash": "dd40c6d6f6caf3a1c4bd9c021ee67b9d"
+  },
+  "icon-192.png": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.029807,
+    "ast_hash": "a289ccf24029febc8917e67a90e586cf",
+    "semantic_hash": "a289ccf24029febc8917e67a90e586cf"
+  },
+  "icon-512.png": {
+    "mtime": 1797667685.713979,
+    "seen": 1797745487.029809,
+    "ast_hash": "40e7499f4ed01cef7a0d862c129bd46f",
+    "semantic_hash": "40e7499f4ed01cef7a0d862c129bd46f"
+  }
+}
