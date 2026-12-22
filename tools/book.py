@@ -1,4 +1,4 @@
-# Tao so khai cuoc book.json: python3 book.py red red.json 1500 ; python3 book.py black black.json 1500 ; roi gop hai file
+# Tao so khai cuoc book.json: python3 book.py red red.json 1200 ; python3 book.py black black.json 1200 ; roi gop hai file
 import subprocess, json, sys, time
 import os
 ENG=os.environ.get('PIKAFISH', './pikafish')  # Pikafish ban chay tren may tinh, can pikafish.nnue cung thu muc
@@ -30,7 +30,7 @@ class E:
                 i=t.index('score'); v=int(t[i+2]); v = (30000-abs(v))*(1 if v>0 else -1) if t[i+1]=='mate' else v
                 res[k]=(v,l.split(' pv ')[1].split()[0],int(t[t.index('depth')+1]))
             if l.startswith('bestmove'): return res
-CAPS=[5,3,2,2,2,1,1]
+CAPS=[5,3,3,2,2,1,1,1,1]  # so nuoc tra loi cua nguoi choi duoc xet o moi tang (ben Den dung [4,3,2,2,2,1,1,1,1])
 def run(eng_red, out, ms):
     e=E(); book={}; seen=set(); stack=[([],0)]; n=0; t0=time.time()
     while stack:
@@ -41,7 +41,7 @@ def run(eng_red, out, ms):
         if key in seen: continue
         seen.add(key)
         if red_to_move==eng_red:
-            if ply>13: continue
+            if ply>19: continue
             r=e.go(pos,'go movetime %d'%ms); b=r.get(1)
             if not b: continue
             book[key]=b[1]; n+=1
@@ -49,10 +49,10 @@ def run(eng_red, out, ms):
             stack.append((moves+[b[1]],hi))
         else:
             if hi>=len(CAPS): continue
-            r=e.go(pos,'go depth 16',6)
+            r=e.go(pos,'go depth 14',6)
             if not r: continue
             top=r[1][0]
-            cand=[r[k][1] for k in sorted(r) if r[k][0]>=top-60][:CAPS[hi]]
+            cand=[r[k][1] for k in sorted(r) if r[k][0]>=top-50][:CAPS[hi]]
             for m in cand: stack.append((moves+[m],hi+1))
     json.dump(book,open(out,'w'),separators=(',',':'))
     print('done',len(book),int(time.time()-t0))

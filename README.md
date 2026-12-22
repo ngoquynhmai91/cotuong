@@ -15,13 +15,13 @@
 ## Máy cờ và giấy phép
 
 Máy cờ là [Pikafish](https://github.com/official-pikafish/Pikafish) (GPL-3.0), dựng sang WebAssembly
-từ commit `f1b2208` với bản vá nhỏ `pikafish-wasm.patch` (nhận lệnh UCI từ JavaScript qua hàm `wasm_post`).
+từ commit `4164e49` với bản vá nhỏ `pikafish-wasm.patch` (nhận lệnh UCI từ JavaScript qua hàm `wasm_post`).
 Mạng nơ-ron `pikafish.nnue` lấy từ <https://github.com/official-pikafish/Networks/releases> (bản `master-net`).
 
 Cách dựng lại (Emscripten 7.0.5):
 
 ```
-git clone https://github.com/official-pikafish/Pikafish && cd Pikafish && git checkout f1b2208
+git clone https://github.com/official-pikafish/Pikafish && cd Pikafish && git checkout 4164e49
 git apply /đường/dẫn/pikafish-wasm.patch && cd src
 make -j8 build ARCH=wasm32 COMP=gcc CXX=em++ EXTRALDFLAGS="-sPROXY_TO_PTHREAD -sMODULARIZE \
   -sEXPORT_NAME=Pikafish -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM -sEXPORTED_FUNCTIONS=_main,_wasm_post \

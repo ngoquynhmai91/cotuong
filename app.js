@@ -154,7 +154,7 @@ const fromU = s => {
   return [f(x[1], x[2]), f(x[3], x[4])];
 };
 const NET_MB = 48;
-const E = { sf: null, on: false, job: null, q: [], state: 'loading', mpv: 1, pct: 0 };
+const E = { sf: null, on: false, job: null, q: [], state: 'init', mpv: 1, pct: 0 };
 const send = c => E.sf.ccall('wasm_post', null, ['string'], [c]);
 const toCp = (t, n) => t === 'mate' ? (n > 0 ? 20000 - n : -20000 - n) : n;
 function onLine(l) {
@@ -279,7 +279,7 @@ async function fetchNet() {
     if (done) break;
     parts.push(value); got += value.length;
     const p = Math.min(99, Math.floor(got * 100 / total));
-    if (p !== shown) { shown = p; E.pct = p; const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText(); }
+    if (p !== shown) { shown = p; E.pct = p; const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText(); renderEngBar(); }
   }
   const out = new Uint8Array(got);
   let o = 0;
@@ -287,13 +287,17 @@ async function fetchNet() {
   return out;
 }
 async function initEngine() {
-  if (!self.crossOriginIsolated || typeof WebAssembly !== 'object' || typeof SharedArrayBuffer !== 'function') { E.state = 'off'; return false; }
+  if (E.on || E.state === 'loading' || E.state === 'loading2' || E.state === 'starting') return E.on;
+  if (!('serviceWorker' in navigator) && !self.crossOriginIsolated) { E.state = 'off'; E.why = 'nosw'; return false; }
+  if (!self.crossOriginIsolated) { E.state = 'off'; E.why = 'iso'; return false; }
+  if (typeof WebAssembly !== 'object' || typeof SharedArrayBuffer !== 'function') { E.state = 'off'; E.why = 'sab'; return false; }
   try {
-    const [net] = await Promise.all([fetchNet(), loadScript('pikafish.js?v=1')]);
-    E.state = 'starting'; const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText();
-    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 30000));
+    E.state = E.tries ? 'loading2' : 'loading'; E.tries = (E.tries || 0) + 1; renderEngBar();
+    const [net] = await Promise.all([fetchNet(), window.Pikafish ? null : loadScript('pikafish.js?v=2')]);
+    E.state = 'starting'; renderEngBar(); const n = document.querySelector('.engNote'); if (n) n.innerHTML = engineNoteText();
+    const timeout = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000));
     E.sf = await Promise.race([window.Pikafish({
-      locateFile: f => f.endsWith('.wasm') ? 'pikafish.wasm?v=1' : f,
+      locateFile: f => f.endsWith('.wasm') ? 'pikafish.wasm?v=2' : f,
       preRun: [M => M.FS.writeFile('/pikafish.nnue', net)],
       print: onLine, printErr: () => {}
     }), timeout]);
@@ -304,9 +308,45 @@ async function initEngine() {
     send('setoption name Hash value 128');
     await Promise.race([new Promise(r => { E.ready = r; send('isready'); }), timeout]);
     try { E.sf.FS.unlink('/pikafish.nnue'); } catch (e) {}
-    E.on = true; E.state = 'on';
+    E.on = true; E.state = 'on'; E.why = null; renderEngBar();
     return true;
-  } catch (e) { E.state = 'off'; return false; }
+  } catch (e) { E.state = 'off'; E.why = e && e.message === 'timeout' ? 'timeout' : /^net/.test(e && e.message) ? 'net' : 'err'; renderEngBar(); return false; }
+}
+// Thanh báo trạng thái máy cờ: báo rõ khi đang dùng máy dự phòng yếu hơn, có nút thử lại
+const WHY = {
+  nosw: 'trình duyệt này không hỗ trợ (hãy mở bằng Safari, hoặc mở ứng dụng đã cài trên màn hình chính, không mở trong Zalo/Facebook)',
+  iso: 'trang chưa được thiết lập xong',
+  sab: 'trình duyệt chưa hỗ trợ tính nhiều luồng',
+  timeout: 'khởi động quá lâu',
+  net: 'chưa tải được mạng nơ-ron (kiểm tra kết nối mạng)',
+  err: 'gặp lỗi khi khởi động'
+};
+function renderEngBar() {
+  const el = $('engBar'); if (!el) return;
+  let h = '';
+  if (E.state === 'off') h = `<b>Đang dùng máy dự phòng (yếu hơn nhiều).</b> Máy cờ mạnh Pikafish chưa chạy được: ${WHY[E.why] || WHY.err}. <button class="b" id="engRetry">Thử lại</button>`;
+  else if (E.state === 'loading' || E.state === 'loading2') h = `Đang tải máy cờ mạnh Pikafish: ${Math.round(E.pct * NET_MB / 100)}/${NET_MB} MB (chỉ tải một lần). Trong lúc chờ, máy dự phòng sẽ chơi.`;
+  else if (E.state === 'starting') h = 'Đang khởi động máy cờ mạnh Pikafish…';
+  el.className = 'engbar' + (E.state === 'off' ? ' bad' : '');
+  el.innerHTML = h; el.style.display = h ? '' : 'none';
+  const b = $('engRetry'); if (b) b.onclick = () => retryEngine(true);
+}
+// Thử khởi động lại Pikafish: trang chưa "cách ly" thì tải lại trang một lần, còn lại thì khởi động lại máy cờ
+async function retryEngine(manual) {
+  if (E.on || busy) return;
+  if (E.why === 'iso' && 'serviceWorker' in navigator) {
+    if (!manual && S.play.clk && S.play.clk.run) return; // đang đánh có tính giờ: chờ anh bấm "Thử lại"
+    try { sessionStorage.removeItem('coi-reload'); } catch (e) {}
+    try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
+    location.reload(); return;
+  }
+  if (E.why === 'nosw' || E.why === 'sab') { if (manual) renderEngBar(); return; }
+  if (await initEngine()) engineUp();
+}
+function engineUp() {
+  render();
+  if (S.mode === 'ana') anaGo();
+  else if (S.mode === 'play' && S.play.turn === ME() && !busy) redTurnStart();
 }
 
 /* ---------- trạng thái ---------- */
@@ -338,7 +378,7 @@ const S = {
   puz: null
 };
 let sel = null, hint = null, busy = false;
-const RT = { preP: null, ana: null, anaT: 0, stPre: null, aiT0: 0 };
+const RT = { preP: null, ana: null, anaT: 0, stPre: null, aiT0: 0, pd: null, pred: null, ponT: 0 };
 
 try {
   let d = JSON.parse(localStorage.getItem('cotuong-v3') || 'null');
@@ -536,7 +576,7 @@ function selInfo(b) {
 const moveList = mv => { let s = ''; for (let i = 0; i < mv.length; i += 2) s += `<span>${i / 2 + 1}. <b>${mv[i]}</b> ${mv[i + 1] || ''}</span>`; return s; };
 const engineNoteText = () => E.state === 'on' ? `Máy cờ: <b>Pikafish</b> (mạng nơ-ron NNUE), máy cờ tướng mã nguồn mở mạnh nhất. Đang dùng ${E.th} luồng tính.`
   : E.state === 'loading' ? `Đang tải máy cờ Pikafish: ${Math.round(E.pct * NET_MB / 100)}/${NET_MB} MB (chỉ tải một lần). Trong lúc chờ, máy dự phòng sẽ chơi.`
-  : E.state === 'starting' ? 'Đang khởi động Pikafish…'
+  : E.state === 'starting' || E.state === 'init' ? 'Đang khởi động Pikafish…'
   : 'Máy cờ: máy dự phòng chạy ngay trên thiết bị (nghĩ sâu khoảng 8 đến 11 nước). Mở ứng dụng từ địa chỉ GitHub Pages để dùng Pikafish mạnh hơn nhiều.';
 const engineNote = () => `<p class="small engNote">${engineNoteText()}</p>`;
 function anaHTML() {
@@ -644,7 +684,7 @@ function paneHTML() {
     ${grp}`;
 }
 function render() {
-  drawPieces(); drawClocks();
+  drawPieces(); drawClocks(); renderEngBar();
   $('dock').innerHTML = dockHTML();
   $('pane').innerHTML = paneHTML();
   for (const bt of $('tabs').children) bt.classList.toggle('on', bt.dataset.mode === S.mode);
@@ -726,9 +766,26 @@ const aiMs = L => { const c = S.play.clk; if (!c) return L.ms; return Math.max(3
 const clampV = v => Math.max(-3000, Math.min(3000, v));
 function redTurnStart() {
   const g = S.play;
-  RT.preP = E.on && !HUMAN() && g.turn === ME() && S.mode === 'play' ? search(g.uci, { base: BASE(g), ms: 60000 }) : null; // máy tính tiếp trong lúc bạn suy nghĩ
+  RT.preP = null; RT.pd = null;
+  if (!(E.on && !HUMAN() && g.turn === ME() && S.mode === 'play')) return;
+  if (!startPonder()) RT.preP = search(g.uci, { base: BASE(g), ms: 60000 }); // máy tính tiếp trong lúc bạn suy nghĩ
+}
+// Tính sẵn (ponder) ở Cấp 8-10: máy đoán nước bạn sẽ đi và tính trước nước đáp của nó trong lúc bạn suy nghĩ
+function startPonder() {
+  const g = S.play, pr = RT.pred;
+  if (!E.on || HUMAN() || g.turn !== ME() || S.mode !== 'play' || !lvl().full) return false;
+  if (!pr || pr.key !== g.uci.join(' ')) return false;
+  const m = fromU(pr.m);
+  if (!m || !isLegal(g.b, ME(), m)) return false;
+  const u = g.uci.concat(pr.m), pd = { key: u.join(' '), t0: Date.now() };
+  pd.p = search(u, { base: BASE(g), ms: 180000 });
+  RT.pd = pd;
+  return true;
 }
 async function getPre(b, uci) {
+  // Đang tính sẵn: đánh giá thế cờ của bạn lấy từ lần tính gần nhất của máy, không dừng việc tính sẵn
+  const pr = RT.pred;
+  if (RT.pd && pr && pr.key === uci.join(' ')) { const m = fromU(pr.m); if (m && isLegal(b, ME(), m)) return { cp: pr.cp, m, mate: pr.mate }; }
   if (E.on) {
     if (!RT.preP) RT.preP = search(uci, { base: BASE(S.play), ms: 800 });
     if (E.job) send('stop');
@@ -760,7 +817,21 @@ async function playMove(f, t) {
   if (g.turn === 'over') return;
   const only = X.legal(g.b, AI()).length === 1; // chỉ còn một nước: đi ngay
   const bk = L.full && !only && bookMove(g.b, AI()); // có trong sổ khai cuộc: đi ngay
-  post = await think({ b: g.b, side: AI(), uci: g.uci, g }, L.full && !only && !bk ? { tm: aiTM(L, b[t] ? U(t) : null) } : { ms: only || bk ? 300 : 700 });
+  const pd = RT.pd; RT.pd = null;
+  const hit = pd && pd.key === g.uci.join(' ') && L.full && !only && !bk; // bạn đi đúng nước máy đoán
+  const tm = L.full && !only && !bk ? aiTM(L, b[t] ? U(t) : null) : null;
+  if (hit && Date.now() - pd.t0 >= tm.soft) { // đã tính sẵn đủ lâu: đi luôn
+    if (E.job) send('stop');
+    post = await pd.p;
+    if (post && post.best) post = Object.assign({}, post, { pondered: Date.now() - pd.t0 });
+    else post = null;
+  }
+  if (!post) {
+    let o = tm ? { tm } : { ms: only || bk ? 300 : 700 };
+    if (hit) { const el = Date.now() - pd.t0; o = { tm: Object.assign({}, tm, { soft: Math.max(300, tm.soft - el), hard: Math.max(1000, tm.hard - el)}) }; RT.ponT = el; } // tính tiếp, phần đã tính vẫn còn trong bộ nhớ
+    post = await think({ b: g.b, side: AI(), uci: g.uci, g }, o);
+    if (hit && post) post = Object.assign({}, post, { pondered: RT.ponT });
+  }
   if (bk) post = Object.assign({}, post, { best: bk, book: true });
   if (g.turn === 'over') return; // hết giờ trong lúc máy nghĩ
   myAfter = post && post.cp != null ? -post.cp : null;
@@ -793,7 +864,9 @@ async function aiMove(coach, ready) {
   g.stack.push(X.enc(g.b));
   g.b = X.make(g.b, m); g.last = m; g.moves.push(n); g.uci.push(toU(m)); g.turn = ME(); busy = false;
   clkPress(g, AI());
-  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}. <span class="small">(nghĩ ${secs} giây${r && r.book ? ', theo sổ khai cuộc' : r && r.depth && r.depth < 100 && L.full ? `, tính trước ${r.depth} nước` : ''})</span></p>`;
+  // Nước máy đoán bạn sẽ đi (nước thứ hai trong diễn biến dự kiến), dùng để tính sẵn
+  RT.pred = r && r.pv && r.pv[0] === toU(m) && r.pv[1] ? { key: g.uci.join(' '), m: r.pv[1], cp: r.cp != null ? -r.cp : 0, mate: r.mate != null ? -r.mate : null } : null;
+  let txt = (coach ? coach[1] : '') + `<p>Máy đi ${nl}${cap ? ', ăn ' + PN(cap) + ' của bạn' : ''}. <span class="small">(nghĩ ${secs} giây${r && r.book ? ', theo sổ khai cuộc' : r && r.depth && r.depth < 100 && L.full ? `, tính trước ${r.depth} nước` : ''}${r && r.pondered >= 1000 ? `, đã tính sẵn ${(r.pondered / 1000).toFixed(0)} giây lúc bạn nghĩ` : ''})</span></p>`;
   let cls = coach ? coach[0] : '';
   if (coach && coach[2] != null) { const v = toRed(coach[2], ME()); txt += `<p class="small">Đánh giá: ${evalTxt(v, v > 15000 ? 20000 - v : v < -15000 ? -(20000 + v) : null)}</p>`; }
   if (!X.legal(g.b, ME()).length) { g.turn = 'over'; clkPause(g); if (g.clk) g.clk.paused = null; txt += '<p><b>Máy chiếu hết, bạn thua ván này.</b> Bấm "Đi lại" để thử cách khác.</p>'; cls = 'bad'; }
@@ -825,6 +898,7 @@ async function showHint() {
   m = info && fromU(info.best);
   if (!isLegal(b, me, m)) m = null;
   if (m && E.on) RT.preP = Promise.resolve(info);
+  if (E.on && startPonder()) RT.preP = null; // tính sẵn lại sau khi gợi ý
   if (!m) m = X.best(b, me, 3).m;
   busy = false; hint = m; sel = null;
   let txt = `<p>Gợi ý: ${NML(b, ...m)}.</p><p>${X.reason(b, m, me)}</p>`;
@@ -1339,7 +1413,7 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $(
 // Máy cờ cần trang được "cách ly" (crossOriginIsolated). Trên GitHub Pages, sw.js thêm các header cần thiết,
 // nên lần mở đầu tiên trang tự tải lại một lần.
 // Phiên bản ứng dụng: tăng cùng version.json mỗi lần phát hành. Khi trên mạng có bản mới, ứng dụng tự tải lại.
-const APP_VER = '22';
+const APP_VER = '23';
 let updAsk = false;
 async function checkUpdate(manual) {
   try {
@@ -1378,12 +1452,14 @@ async function boot() {
   render();
   if (S.mode === 'play' && S.play.turn === AI()) aiMove(null, null);
   if (S.mode === 'ana') anaGo();
-  if (await eng) {
+  if (await eng) engineUp();
+  else {
     render();
-    if (S.mode === 'ana') anaGo();
-    else if (S.mode === 'play' && S.play.turn === ME() && !busy) redTurnStart();
-  } else render();
+    if (E.why === 'timeout' || E.why === 'err' || E.why === 'net') { if (await initEngine()) engineUp(); } // thử lại ngay một lần
+  }
 }
+// Mở lại ứng dụng (từ nền): nếu Pikafish chưa chạy thì tự thử lại
+document.addEventListener('visibilitychange', () => { if (!document.hidden && E.state === 'off') retryEngine(false); });
 
 if (S.mode === 'pieces') sel = sq(...LESSON[S.pieces.k].sel);
 drawGrid(); render();

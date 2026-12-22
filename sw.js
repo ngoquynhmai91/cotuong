@@ -1,6 +1,6 @@
 // Service worker: lưu ứng dụng để chơi khi không có mạng, và thêm header
 // COOP/COEP để máy cờ (WebAssembly nhiều luồng) chạy được trên GitHub Pages.
-const CACHE = 'cotuong-v22';
+const CACHE = 'cotuong-v23';
 // Máy cờ Pikafish (nặng ~50 MB) để ở kho riêng, không bị xóa khi ứng dụng cập nhật
 const ENGINE = 'cotuong-engine-1';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'ai-worker.js', 'manifest.json', 'book.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];

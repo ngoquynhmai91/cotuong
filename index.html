@@ -44,6 +44,9 @@ svg#sv{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .tabs button.on{background:var(--cream);color:#4a1210}
 .dock{background:var(--card);color:var(--ink);border-radius:16px;padding:12px;margin:10px auto 0;max-width:min(100%,calc((100vh - 40px)*.84))}
 .dock:empty{display:none}
+.engbar{max-width:min(100%,calc((100vh - 40px)*.84));margin:0 auto 8px;padding:8px 12px;border-radius:12px;background:#f0b73a;color:#2a1a12;font-size:14px;line-height:1.4}
+.engbar.bad{background:#fde2d4;color:#7a1d0c;border:2px solid #e11d1d}
+.engbar .b{min-height:34px;padding:0 12px;margin-left:6px;background:#fff;font-size:14px}
 .dock .row{margin-bottom:8px}.dock .row:last-child,.dock .msg:last-child{margin-bottom:0}
 .dock .msg{margin:6px 0 8px}
 .two{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px}
@@ -126,6 +129,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
 <main class="band" style="padding-top:4px">
   <div class="wrap main">
     <div>
+      <div id="engBar" style="display:none"></div>
       <div class="clk" id="clkTop" style="display:none"></div>
       <div class="boardbox">
         <svg id="sv" viewBox="0 -44 900 1088" role="img" aria-label="Bàn cờ tướng">
@@ -214,7 +218,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--red)}
   </div>
 </footer>
 
-<script src="engine.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="engine.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
